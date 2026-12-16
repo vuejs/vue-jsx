@@ -623,3 +623,98 @@ fn child_that_renders_nothing_keeps_a_fully_static_template_static() {
   .code;
   assert!(code.contains(r#"_template("<pre><b>s", 3)"#), "{code}");
 }
+
+#[test]
+fn adjacent_interpolations_merge_across_fragments() {
+  // A fragment is a transparent wrapper: after flattening, the two
+  // interpolations are adjacent text children and must share one text run
+  // (one placeholder, one `setNodes`) instead of each getting its own anchor.
+  let code = transform(
+    "<section><b>x</b><>{a}</><>{b}</></section>",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { child as _child, next as _next, template as _template } from "vue";
+  const _t0 = _template("<section><b>x</b> ", 1);
+  (() => {
+  	const _n1 = _t0();
+  	const _n0 = _next(_child(_n1), true);
+  	_setNodes(_n0, () => a, () => b);
+  	return _n1;
+  })();
+  "#);
+}
+
+#[test]
+fn adjacent_interpolations_in_fragments_merge_into_one_text_node() {
+  let code = transform(
+    "<section><>{a}</><>{b}</></section>",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { template as _template, txt as _txt } from "vue";
+  const _t0 = _template("<section> ", 1);
+  (() => {
+  	const _n0 = _t0();
+  	const _x0 = _txt(_n0);
+  	_setNodes(_x0, () => a, () => b);
+  	return _n0;
+  })();
+  "#);
+}
+
+#[test]
+fn text_run_inside_a_fragment_merges_with_its_literals() {
+  let code = transform(
+    "<section><>pre {a} post</></section>",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { template as _template, txt as _txt } from "vue";
+  const _t0 = _template("<section> ", 1);
+  (() => {
+  	const _n0 = _t0();
+  	const _x0 = _txt(_n0);
+  	_setNodes(_x0, "pre ", () => a, " post");
+  	return _n0;
+  })();
+  "#);
+}
+
+#[test]
+fn nested_fragments_flatten_before_text_merging() {
+  let code = transform(
+    "<section><><><b>x</b></><>{a}</></><>{b}</></section>",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { child as _child, next as _next, template as _template } from "vue";
+  const _t0 = _template("<section><b>x</b> ", 1);
+  (() => {
+  	const _n1 = _t0();
+  	const _n0 = _next(_child(_n1), true);
+  	_setNodes(_n0, () => a, () => b);
+  	return _n1;
+  })();
+  "#);
+}

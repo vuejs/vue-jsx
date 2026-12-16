@@ -43,7 +43,12 @@ pub unsafe fn transform_text<'a>(
 
   match node {
     JSXChild::Element(node) if !directives.is_component => {
-      let children = &mut node.children.iter_mut().collect() as *mut _;
+      // Flatten fragments while collecting the child refs the text pre-pass
+      // reads: the same single pass, so a plain element pays nothing extra.
+      let children = &mut collect_flat_children(
+        unsafe { &mut *(&mut node.children as *mut _) },
+        context.allocator,
+      ) as *mut _;
       process_children(
         directives.is_template,
         unsafe { &mut *children },
@@ -137,6 +142,57 @@ pub unsafe fn transform_text<'a>(
     _ => (),
   };
   None
+}
+
+/// Collects mutable references to the element's children, splicing JSX
+/// fragments into their parent as they are met so the text pre-pass sees the
+/// logical flat sequence. An element with no fragments is one plain scan.
+fn collect_flat_children<'a>(
+  children: &'a mut oxc_allocator::Vec<JSXChild<'a>>,
+  allocator: &'a oxc_allocator::Allocator,
+) -> Vec<&'a mut JSXChild<'a>> {
+  // Raw pointer: the returned refs borrow the vector for `'a`, so the loop
+  // cannot keep using the original `&mut`.
+  let ptr = children as *mut oxc_allocator::Vec<JSXChild<'a>>;
+  let mut out = Vec::with_capacity(unsafe { &*ptr }.len());
+  let mut i = 0;
+  loop {
+    let len = unsafe { &*ptr }.len();
+    if i >= len {
+      break;
+    }
+    if matches!(&(unsafe { &*ptr })[i], JSXChild::Fragment(_)) {
+      let inner = match &mut (unsafe { &mut *ptr })[i] {
+        JSXChild::Fragment(fragment) => fragment.children.take_in(&allocator),
+        _ => unreachable!(),
+      };
+      unsafe { &mut *ptr }.splice(i..i + 1, inner);
+      continue;
+    }
+    out.push(&mut (unsafe { &mut *ptr })[i]);
+    i += 1;
+  }
+  out
+}
+
+/// Pushes the text-like nodes starting at `child` into `nodes`, looking
+/// through fragments as if they were transparent; returns false when a
+/// non-text-like node is reached.
+fn push_text_like<'a>(child: &'a mut JSXChild<'a>, nodes: &mut Vec<&'a mut JSXChild<'a>>) -> bool {
+  if let JSXChild::Fragment(fragment) = child {
+    for inner in fragment.children.iter_mut() {
+      if !push_text_like(inner, nodes) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if is_text_like(child) {
+    nodes.push(child);
+    true
+  } else {
+    false
+  }
 }
 
 fn process_children<'a>(
@@ -273,10 +329,9 @@ fn collect_adjacent_text<'a>(
       &mut (unsafe { &mut *children_ptr })[index]
     };
     index += 1;
-    if !is_text_like(child) {
+    if !push_text_like(child, &mut nodes) {
       break;
     }
-    nodes.push(child);
   }
   if nodes.is_empty() { None } else { Some(nodes) }
 }
