@@ -221,10 +221,12 @@ impl<'a> Transform<'a> {
 
       let vapor_helpers = vec![
         "setNodes",
-        "createNodes",
         "createComponent",
         "normalizeVaporSlots",
         "defineVaporSSRComponent",
+        "child",
+        "next",
+        "nthChild",
       ]
       .into_iter()
       .filter(|helper| {

@@ -21,13 +21,13 @@ fn basic() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div> ", 1);
   (() => {
   	const _n0 = _createIf(() => ok, () => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => msg);
   		return _n2;
   	});
@@ -47,13 +47,13 @@ fn omits_default_single_root_flags_when_branch_needs_scope() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div> ", 1);
   (() => {
   	const _n0 = _createIf(() => ok, () => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => msg);
   		return _n2;
   	});
@@ -211,7 +211,8 @@ fn template() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createIf as _createIf, renderEffect as _renderEffect, setText as _setText, template as _template, toDisplayString as _toDisplayString, txt as _txt } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, renderEffect as _renderEffect, setText as _setText, template as _template, toDisplayString as _toDisplayString } from "vue";
   const _t0 = _template("<div></div>", 2);
   const _t1 = _template("hello", 2);
   const _t2 = _template("<p> ");
@@ -220,7 +221,7 @@ fn template() {
   		const _n2 = _t0();
   		const _n3 = _t1();
   		const _n4 = _t2();
-  		const _x4 = _txt(_n4);
+  		const _x4 = _child(_n4, true);
   		_renderEffect(() => _setText(_x4, _toDisplayString(msg)));
   		return [
   			_n2,
@@ -275,14 +276,14 @@ fn template_v_if_with_v_for() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, createIf as _createIf, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createIf(() => arr.length > 0, () => {
   		const _n2 = _createFor(() => arr, (_for_item0, _for_key0) => {
   			const _n4 = _t0();
-  			const _x4 = _txt(_n4);
+  			const _x4 = _child(_n4, true);
   			_setNodes(_x4, "item: ", () => _for_item0.value);
   			return _n4;
   		}, (item, index) => index, 72);
@@ -401,14 +402,14 @@ fn v_if_with_key() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf, createKeyedFragment as _createKeyedFragment, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, createKeyedFragment as _createKeyedFragment, template as _template } from "vue";
   const _t0 = _template("<div> ", 1);
   (() => {
   	const _n0 = _createIf(() => arr.length > 0, () => {
   		const _n2 = _createKeyedFragment(() => index, () => {
   			const _n4 = _t0();
-  			const _x4 = _txt(_n4);
+  			const _x4 = _child(_n4, true);
   			_setNodes(_x4, "item: ", () => item);
   			return _n4;
   		});
@@ -432,14 +433,14 @@ fn template_v_if_with_key() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf, createKeyedFragment as _createKeyedFragment, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, createKeyedFragment as _createKeyedFragment, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createIf(() => arr.length > 0, () => {
   		const _n2 = _createKeyedFragment(() => index, () => {
   			const _n4 = _t0();
-  			const _x4 = _txt(_n4);
+  			const _x4 = _child(_n4, true);
   			_setNodes(_x4, "item: ", () => item);
   			return _n4;
   		});
@@ -753,15 +754,15 @@ fn v_if_in_template_v_for_keeps_its_branch_shape() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { child as _child, createFor as _createFor, createIf as _createIf, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<span><span> ");
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
   		const _n2 = _createIf(() => _for_item0.value.ok, () => {
   			const _n5 = _t0();
   			const _n4 = _child(_n5);
-  			const _x4 = _txt(_n4);
+  			const _x4 = _child(_n4, true);
   			_setNodes(_x4, () => _for_item0.value.text);
   			return _n5;
   		});
@@ -897,15 +898,16 @@ fn empty_template_branch_hydrates_as_a_fragment() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
-  import { child as _child, createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
-  const _t0 = _template("<div><!><span>after", 1);
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
+  const _t0 = _template(" ");
+  const _t1 = _template("<div><!><span>after", 1);
   (() => {
-  	const _n5 = _t0();
+  	const _n5 = _t1();
   	const _n4 = _child(_n5);
   	_setInsertionState(_n5, _n4);
   	const _n0 = _createIf(() => price > 0, () => {
-  		const _n2 = _createNodes(() => price);
+  		const _n2 = _setNodes(_t0(), () => price);
   		return _n2;
   	}, () => {
   		return [];
@@ -928,8 +930,8 @@ fn template_branch_with_a_lone_nested_v_if_hydrates_as_a_fragment() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div><!><span>after", 1);
   (() => {
   	const _n6 = _t0();
@@ -1272,15 +1274,15 @@ fn slot_v_if_in_template_v_for_keeps_its_branch_shape() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, createIf as _createIf, createSlot as _createSlot, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, createIf as _createIf, createSlot as _createSlot, template as _template } from "vue";
   const _t0 = _template("<li> ");
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
   		const _n2 = _createIf(() => _for_item0.value > 0, () => {
   			const _n4 = _createSlot("item", null, () => {
   				const _n5 = _t0();
-  				const _x5 = _txt(_n5);
+  				const _x5 = _child(_n5, true);
   				_setNodes(_x5, "fallback ", () => _for_item0.value);
   				return _n5;
   			});
@@ -1306,15 +1308,15 @@ fn ternary_in_template_v_for_keeps_its_branch_shape() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, createIf as _createIf, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<li> ");
   const _t1 = _template("<b>no");
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
   		const _n2 = _createIf(() => _for_item0.value.ok, () => {
   			const _n4 = _t0();
-  			const _x4 = _txt(_n4);
+  			const _x4 = _child(_n4, true);
   			_setNodes(_x4, () => _for_item0.value.text);
   			return _n4;
   		}, () => {

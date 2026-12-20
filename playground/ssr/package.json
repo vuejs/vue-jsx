@@ -1,0 +1,14 @@
+{
+  "name": "@vue-jsx/demo-ssr",
+  "version": "0.0.0",
+  "private": true,
+  "description": "vapor SSR + hydration demo for vuejs/vue-jsx#89",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check.mjs",
+    "dev": "node build.mjs --watch",
+    "serve": "node serve.mjs",
+    "start": "node build.mjs && node serve.mjs"
+  }
+}

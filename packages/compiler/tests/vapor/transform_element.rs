@@ -1181,8 +1181,8 @@ fn invalid_table_nesting_with_dynamic_child() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { child as _child, insert as _insert, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { insert as _insert, template as _template } from "vue";
   const _t0 = _template("<tr><td> ");
   const _t1 = _template("<table>", 1);
   (() => {
@@ -1190,7 +1190,7 @@ fn invalid_table_nesting_with_dynamic_child() {
   	const _n1 = _t0();
   	_insert(_n1, _n2);
   	const _n0 = _child(_n1);
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_setNodes(_x0, () => msg);
   	return _n2;
   })();
@@ -1229,8 +1229,8 @@ fn nested_custom_element_with_dynamic_child() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createPlainElement as _createPlainElement, setInsertionState as _setInsertionState, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createPlainElement as _createPlainElement, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<span> ");
   const _t1 = _template("<div>", 1);
   (() => {
@@ -1238,7 +1238,7 @@ fn nested_custom_element_with_dynamic_child() {
   	_setInsertionState(_n2);
   	const _n1 = _createPlainElement("my-custom-element", null, () => {
   		const _n0 = _t0();
-  		const _x0 = _txt(_n0);
+  		const _x0 = _child(_n0, true);
   		_setNodes(_x0, () => msg);
   		return _n0;
   	});
@@ -1324,10 +1324,11 @@ fn custom_element_with_v_text() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createPlainElement as _createPlainElement, renderEffect as _renderEffect, setText as _setText, toDisplayString as _toDisplayString, txt as _txt } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { createPlainElement as _createPlainElement, renderEffect as _renderEffect, setText as _setText, toDisplayString as _toDisplayString } from "vue";
   (() => {
   	const _n0 = _createPlainElement("my-custom-element", null, null, true);
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_renderEffect(() => _setText(_x0, _toDisplayString(foo)));
   	return _n0;
   })();
@@ -1614,8 +1615,8 @@ fn component_in_nested_svg_child_get_namespace() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<svg><g>", 1, 1);
   (() => {
   	const _n2 = _t0();
@@ -1665,12 +1666,12 @@ fn dynamic_component_in_container_does_not_inherit_namespace() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
   const _t0 = _template("<svg> ", 1, 1);
   (() => {
   	const _n0 = _t0();
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_setNodes(_x0, () => (() => {
   		const _n0 = _createComponent(D.value, null, null, true);
   		return _n0;
@@ -1691,8 +1692,8 @@ fn component_in_foreign_object_falls_back_to_html_namespace() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<svg><foreignObject>", 1, 1);
   (() => {
   	const _n2 = _t0();
@@ -1741,8 +1742,8 @@ fn component_in_math_text_integration_point_falls_back_to_html_namespace() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<math><mi>", 1, 2);
   (() => {
   	const _n2 = _t0();

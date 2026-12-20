@@ -13,12 +13,12 @@ pub fn runtime_module_name() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "vue-jsx";
-  import { template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "vue-jsx";
+  import { template as _template } from "vue";
   const _t0 = _template("<div> ", 1);
   (() => {
   	const _n0 = _t0();
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_setNodes(_x0, () => foo);
   	return _n0;
   })();
@@ -37,12 +37,12 @@ pub fn filename() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
   const _t0 = _template("<div> ", 1);
   (() => {
   	const _n0 = _t0();
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_setNodes(_x0, () => foo);
   	return _n0;
   })();

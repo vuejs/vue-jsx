@@ -88,6 +88,10 @@ h('div', null, 'hello')
 h('div', null, ['hello', () => world])
 ```
 
+::: warning
+If you want hydration to work, render children as a function: `h('div', null, () => h('b', null, 'text'))` instead of `h('div', null, h('b', null, 'text'))`.
+:::
+
 ### Default slot
 
 The default slot can be passed directly as a function:

@@ -574,7 +574,6 @@ fn get_expression<'a>(effect: &'a IREffect<'a>) -> Option<&'a Expression<'a>> {
   match operation.as_ref().unwrap() {
     OperationNode::SetText(operation) => operation.values.first(),
     OperationNode::SetNodes(operation) => operation.values.first(),
-    OperationNode::CreateNodes(operation) => operation.values.first(),
     OperationNode::SetHtml(operation) => Some(&operation.value),
     OperationNode::SetEvent(operation) => Some(&operation.value),
     OperationNode::SetDynamicEvents(operation) => Some(&operation.value),

@@ -16,6 +16,7 @@ use crate::ir::index::BlockIRNode;
 use crate::ir::index::DynamicAccess;
 use crate::ir::index::IRDynamicAccess;
 use crate::ir::index::IRDynamicInfo;
+use crate::ir::index::OperationNode;
 
 pub fn gen_self<'a>(
   statements: &mut oxc_allocator::Vec<'a, Statement<'a>>,
@@ -36,6 +37,13 @@ pub fn gen_self<'a>(
   } = dynamic;
 
   if let Some(id) = id
+    // A text run that nothing has inserted yet is whatever `setNodes` hands back: the node
+    // it was given, or the nodes it resolved wrapped around it. Its operation declares the
+    // block itself, so there is nothing to declare here.
+    && !matches!(
+      operation.as_deref(),
+      Some(OperationNode::SetNodes(oper)) if oper.assigned && oper.element == id
+    )
     && let Some(template) = template
   {
     statements.push(Statement::VariableDeclaration(VariableDeclaration::boxed(

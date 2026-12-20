@@ -301,8 +301,8 @@ fn same_name_boundary_does_not_cross_component_templates() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div><section><div>x", 2);
   const _t1 = _template("<main><div></div><p>after", 1);
   (() => {
@@ -329,7 +329,8 @@ fn same_name_boundary_does_not_cross_invalid_nesting_templates() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { child as _child, insert as _insert, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { insert as _insert, template as _template } from "vue";
   const _t0 = _template("<div>x");
   const _t1 = _template("<main><div><p></div><section>after", 1);
   (() => {
@@ -1088,7 +1089,8 @@ fn descendant_closing_an_open_p() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { child as _child, insert as _insert, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { insert as _insert, template as _template } from "vue";
   const _t0 = _template("<div>x");
   const _t1 = _template("<p><span>", 1);
   (() => {
@@ -1112,7 +1114,8 @@ fn descendant_closing_an_open_p_across_deeper_ancestors() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { child as _child, insert as _insert, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { insert as _insert, template as _template } from "vue";
   const _t0 = _template("<div><section>x");
   const _t1 = _template("<p><span>", 1);
   (() => {
@@ -1137,8 +1140,8 @@ fn descendant_closing_an_open_p_with_dynamic_content() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { child as _child, insert as _insert, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { insert as _insert, template as _template } from "vue";
   const _t0 = _template("<div> ");
   const _t1 = _template("<p><span>", 1);
   (() => {
@@ -1146,7 +1149,7 @@ fn descendant_closing_an_open_p_with_dynamic_content() {
   	const _n1 = _child(_n2);
   	const _n0 = _t0();
   	_insert(_n0, _n1);
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_setNodes(_x0, () => msg);
   	return _n2;
   })();
@@ -1164,7 +1167,8 @@ fn descendant_closing_an_open_link() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { child as _child, insert as _insert, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { insert as _insert, template as _template } from "vue";
   const _t0 = _template("<a href=#b>x");
   const _t1 = _template("<a href=#a><div>", 1);
   (() => {
@@ -1188,7 +1192,8 @@ fn descendant_closing_an_open_list_item() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { child as _child, insert as _insert, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { insert as _insert, template as _template } from "vue";
   const _t0 = _template("<li>x");
   const _t1 = _template("<ul><li><span>", 1);
   (() => {
@@ -1212,7 +1217,8 @@ fn descendant_closing_an_open_data_term() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { child as _child, insert as _insert, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { insert as _insert, template as _template } from "vue";
   const _t0 = _template("<dd>x");
   const _t1 = _template("<dl><dt><div>", 1);
   (() => {
@@ -1237,7 +1243,8 @@ fn descendant_closing_an_open_form_through_a_table() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { child as _child, insert as _insert, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { insert as _insert, template as _template } from "vue";
   const _t0 = _template("<form>x");
   const _t1 = _template("<form><table><tbody><tr><td>", 1);
   (() => {
@@ -1261,7 +1268,8 @@ fn descendant_closing_an_open_ruby_text() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { child as _child, insert as _insert, next as _next, template as _template } from "vue";
+  import { child as _child, next as _next } from "/vue-jsx/vapor";
+  import { insert as _insert, template as _template } from "vue";
   const _t0 = _template("<rt>x");
   const _t1 = _template("<ruby><rt>a</rt><rt>", 1);
   (() => {
@@ -1286,7 +1294,8 @@ fn descendant_closing_an_open_link_inside_foreign_object() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { child as _child, insert as _insert, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { insert as _insert, template as _template } from "vue";
   const _t0 = _template("<a>x");
   const _t1 = _template("<a><svg><foreignObject>", 1);
   (() => {

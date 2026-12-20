@@ -39,13 +39,14 @@ fn on_component_default_slot() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n1 = _createComponent(Comp, null, _extend((scope) => {
-  		const _n0 = _createNodes(() => scope.foo + bar);
+  	const _n1 = _createComponent(Comp, null, (scope) => {
+  		const _n0 = _setNodes(_t0(), () => scope.foo + bar);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n1;
   })();
   "#);
@@ -64,13 +65,14 @@ fn on_component_named_slot() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, null, { named: _extend((_slotProps0) => {
-  		const _n0 = _createNodes(() => ({ foo: _slotProps0.foo }), () => ({ foo: _slotProps0.foo }));
+  	const _n2 = _createComponent(Comp, null, { named: (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => ({ foo: _slotProps0.foo }), () => ({ foo: _slotProps0.foo }));
   		return _n0;
-  	}, { _: 1 }) }, true);
+  	} }, true);
   	return _n2;
   })();
   "#);
@@ -129,13 +131,15 @@ fn on_component_dynamically_named_slot() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
   	let _s;
   	const _n1 = _createComponent(Comp, null, { $: [{
   		name: named,
   		fn: _s || (_s = (_slotProps0) => {
-  			const _n0 = _createNodes(() => _slotProps0.foo + bar);
+  			const _n0 = _setNodes(_t0(), () => _slotProps0.foo + bar);
   			return _n0;
   		})
   	}] }, true);
@@ -188,13 +192,14 @@ fn slot_prop_alias_uses_original_key() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, null, _extend((_slotProps0) => {
-  		const _n0 = _createNodes(() => _slotProps0.msg);
+  	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => _slotProps0.msg);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n2;
   })();
   "#);
@@ -211,13 +216,14 @@ fn slot_prop_nested_destructuring() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, null, _extend((_slotProps0) => {
-  		const _n0 = _createNodes(() => _slotProps0.foo.bar);
+  	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => _slotProps0.foo.bar);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n2;
   })();
   "#);
@@ -234,13 +240,14 @@ fn slot_prop_computed_key_destructuring() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, null, _extend((_slotProps0) => {
-  		const _n0 = _createNodes(() => ({ val: _slotProps0[key.value] }));
+  	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => ({ val: _slotProps0[key.value] }));
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n2;
   })();
   "#);
@@ -257,13 +264,14 @@ fn slot_prop_rest_destructuring() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend, getRestElement as _getRestElement } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { getRestElement as _getRestElement, template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, null, _extend((_slotProps0) => {
-  		const _n0 = _createNodes(() => _getRestElement(_slotProps0, ["foo"]).bar);
+  	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => _getRestElement(_slotProps0, ["foo"]).bar);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n2;
   })();
   "#);
@@ -280,13 +288,14 @@ fn slot_prop_array_rest_destructuring() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, null, _extend((_slotProps0) => {
-  		const _n0 = _createNodes(() => _slotProps0.arr.slice(1)[0]);
+  	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => _slotProps0.arr.slice(1)[0]);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n2;
   })();
   "#);
@@ -303,13 +312,14 @@ fn slot_prop_rest_with_computed_keys_preserved() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend, getRestElement as _getRestElement } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { getRestElement as _getRestElement, template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, null, _extend((_slotProps0) => {
-  		const _n0 = _createNodes(() => _slotProps0.foo + _getRestElement(_slotProps0, ["foo", key]).other);
+  	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => _slotProps0.foo + _getRestElement(_slotProps0, ["foo", key]).other);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n2;
   })();
   "#);
@@ -326,13 +336,14 @@ fn slot_prop_assignment() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, null, _extend((_slotProps0) => {
-  		const _n0 = _createNodes(() => _slotProps0.foo++, () => _slotProps0.bar.value = 1);
+  	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => _slotProps0.foo++, () => _slotProps0.bar.value = 1);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n2;
   })();
   "#);
@@ -426,15 +437,16 @@ fn nested_slots_scoping() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
   	const _n4 = _createComponent(Comp, null, (_slotProps0) => {
-  		const _n1 = _createComponent(Inner, null, _extend((_slotProps1) => {
-  			const _n0 = _createNodes(() => _slotProps0.foo + _slotProps1.bar + baz);
+  		const _n1 = _createComponent(Inner, null, (_slotProps1) => {
+  			const _n0 = _setNodes(_t0(), () => _slotProps0.foo + _slotProps1.bar + baz);
   			return _n0;
-  		}, { _: 1 }));
-  		const _n2 = _createNodes(() => _slotProps0.foo + bar + baz);
+  		});
+  		const _n2 = _setNodes(_t0(), () => _slotProps0.foo + bar + baz);
   		return [_n1, _n2];
   	}, true);
   	return _n4;
@@ -455,13 +467,15 @@ fn dynamic_slots_name() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
   	let _s;
   	const _n2 = _createComponent(Comp, null, { $: [{
   		name,
   		fn: _s || (_s = () => {
-  			const _n0 = _createNodes(() => foo);
+  			const _n0 = _setNodes(_t0(), () => foo);
   			return _n0;
   		})
   	}] }, true);
@@ -483,16 +497,17 @@ fn dynamic_slots_name_with_v_for() {
   )
   .code;
   assert_snapshot!(code, @r#"
-import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-import { createForSlots as _createForSlots } from "vue";
-(() => {
-	const _n2 = _createComponent(Comp, null, { $: [_createForSlots(() => list, (_for_item0) => (_slotProps0) => {
-		const _n0 = _createNodes(() => _slotProps0.bar);
-		return _n0;
-	}, (_for_raw_item0) => _for_raw_item0)] }, true);
-	return _n2;
-})();
-"#);
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { createForSlots as _createForSlots, template as _template } from "vue";
+  const _t0 = _template(" ");
+  (() => {
+  	const _n2 = _createComponent(Comp, null, { $: [_createForSlots(() => list, (_for_item0) => (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => _slotProps0.bar);
+  		return _n0;
+  	}, (_for_raw_item0) => _for_raw_item0)] }, true);
+  	return _n2;
+  })();
+  "#);
 }
 
 #[test]
@@ -506,19 +521,20 @@ fn slot_props_resolve_inside_an_element_expression() {
   )
   .code;
   assert_snapshot!(code, @r#"
-import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-import { extend as _extend } from "vue";
-(() => {
-	const _n1 = _createComponent(Comp, null, _extend((_slotProps0) => {
-		const _n0 = _createNodes(() => (() => {
-			const _n0 = _createComponent(_slotProps0.Foo, null, null, true);
-			return _n0;
-		})());
-		return _n0;
-	}, { _: 1 }), true);
-	return _n1;
-})();
-"#);
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
+  (() => {
+  	const _n1 = _createComponent(Comp, null, (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => (() => {
+  			const _n0 = _createComponent(_slotProps0.Foo, null, null, true);
+  			return _n0;
+  		})());
+  		return _n0;
+  	}, true);
+  	return _n1;
+  })();
+  "#);
 
   let code = transform(
     "<Comp v-slot={{ Foo }}><div>{<Foo />}</div></Comp>",
@@ -529,22 +545,22 @@ import { extend as _extend } from "vue";
   )
   .code;
   assert_snapshot!(code, @r#"
-import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-import { template as _template, txt as _txt } from "vue";
-const _t0 = _template("<div> ");
-(() => {
-	const _n1 = _createComponent(Comp, null, (_slotProps0) => {
-		const _n0 = _t0();
-		const _x0 = _txt(_n0);
-		_setNodes(_x0, () => (() => {
-			const _n0 = _createComponent(_slotProps0.Foo, null, null, true);
-			return _n0;
-		})());
-		return _n0;
-	}, true);
-	return _n1;
-})();
-"#);
+  import { setNodes as _setNodes, createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template("<div> ");
+  (() => {
+  	const _n1 = _createComponent(Comp, null, (_slotProps0) => {
+  		const _n0 = _t0();
+  		const _x0 = _child(_n0, true);
+  		_setNodes(_x0, () => (() => {
+  			const _n0 = _createComponent(_slotProps0.Foo, null, null, true);
+  			return _n0;
+  		})());
+  		return _n0;
+  	}, true);
+  	return _n1;
+  })();
+  "#);
 }
 
 #[test]
@@ -574,11 +590,12 @@ fn dynamic_slots_name_with_keyed_v_for() {
   );
 
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createForSlots as _createForSlots } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { createForSlots as _createForSlots, template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
   	const _n2 = _createComponent(Comp, null, { $: [_createForSlots(() => list, (_for_item0) => () => {
-  		const _n0 = _createNodes(() => _for_item0.value.label);
+  		const _n0 = _setNodes(_t0(), () => _for_item0.value.label);
   		return _n0;
   	}, (_for_raw_item0) => _for_raw_item0.name, (_for_raw_item0) => _for_raw_item0.id)] }, true);
   	return _n2;
@@ -1394,16 +1411,17 @@ fn default_slot_with_v_for_directive() {
   )
   .code;
   assert_snapshot!(code, @r#"
-import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-import { createForSlots as _createForSlots } from "vue";
-(() => {
-	const _n2 = _createComponent(Comp, null, { $: [_createForSlots(() => list, (_for_item0) => () => {
-		const _n0 = _createNodes(() => _for_item0.value);
-		return _n0;
-	}, (_for_raw_item0) => "default")] }, true);
-	return _n2;
-})();
-"#);
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { createForSlots as _createForSlots, template as _template } from "vue";
+  const _t0 = _template(" ");
+  (() => {
+  	const _n2 = _createComponent(Comp, null, { $: [_createForSlots(() => list, (_for_item0) => () => {
+  		const _n0 = _setNodes(_t0(), () => _for_item0.value);
+  		return _n0;
+  	}, (_for_raw_item0) => "default")] }, true);
+  	return _n2;
+  })();
+  "#);
 }
 
 #[test]
@@ -1643,13 +1661,14 @@ fn slot_with_only_text_interpolation_is_stable() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, null, _extend(() => {
-  		const _n0 = _createNodes(() => message);
+  	const _n2 = _createComponent(Comp, null, () => {
+  		const _n0 = _setNodes(_t0(), () => message);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n2;
   })();
   "#);
@@ -1706,14 +1725,14 @@ fn slot_with_v_for_but_no_component_is_none_stable() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createFor as _createFor, extend as _extend, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, extend as _extend, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n4 = _createComponent(Comp, null, _extend(() => {
   		const _n0 = _createFor(() => items, (_for_item0) => {
   			const _n2 = _t0();
-  			const _x2 = _txt(_n2);
+  			const _x2 = _child(_n2, true);
   			_setNodes(_x2, () => _for_item0.value);
   			return _n2;
   		}, void 0, 40);
@@ -1767,15 +1786,15 @@ fn slot_with_dynamic_root_and_stable_sibling_is_stable() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createFor as _createFor, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, template as _template } from "vue";
   const _t0 = _template("<span> ");
   const _t1 = _template("<i>tail", 2);
   (() => {
   	const _n5 = _createComponent(Comp, null, () => {
   		const _n0 = _createFor(() => items, (_for_item0) => {
   			const _n2 = _t0();
-  			const _x2 = _txt(_n2);
+  			const _x2 = _child(_n2, true);
   			_setNodes(_x2, () => _for_item0.value);
   			return _n2;
   		}, void 0, 8);
@@ -1927,13 +1946,15 @@ fn array_args() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
   	let _s;
   	const _n1 = _createComponent(Comp, null, { $: [{
   		name: bar,
   		fn: _s || (_s = (foo) => {
-  			const _n0 = _createNodes(() => foo);
+  			const _n0 = _setNodes(_t0(), () => foo);
   			return _n0;
   		})
   	}] }, true);
@@ -1957,13 +1978,15 @@ fn array_args_with_template() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
   	let _s;
   	const _n2 = _createComponent(Comp, null, { $: [{
   		name: bar,
   		fn: _s || (_s = (foo) => {
-  			const _n0 = _createNodes(() => foo);
+  			const _n0 = _setNodes(_t0(), () => foo);
   			return _n0;
   		})
   	}] }, true);
@@ -1985,13 +2008,14 @@ fn array_args_with_arg() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n1 = _createComponent(Comp, null, { foo: _extend((foo) => {
-  		const _n0 = _createNodes(() => foo);
+  	const _n1 = _createComponent(Comp, null, { foo: (foo) => {
+  		const _n0 = _setNodes(_t0(), () => foo);
   		return _n0;
-  	}, { _: 1 }) }, true);
+  	} }, true);
   	return _n1;
   })();
   "#);
@@ -2011,13 +2035,14 @@ fn slot_prop_destructuring_with_default_value() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend, getDefaultValue as _getDefaultValue } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { getDefaultValue as _getDefaultValue, template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, null, _extend((_slotProps0) => {
-  		const _n0 = _createNodes(() => _getDefaultValue(_slotProps0.foo, () => 1));
+  	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => _getDefaultValue(_slotProps0.foo, () => 1));
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n2;
   })();
   "#);

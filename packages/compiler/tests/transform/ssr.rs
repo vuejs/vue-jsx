@@ -82,3 +82,31 @@ pub fn ssr_slots() {
   });
   "#);
 }
+
+#[test]
+pub fn ssr_flattens_shorthand_fragments() {
+  // Vapor inlines a shorthand `<>` fragment into the parent template, so SSR must not
+  // wrap its children in a Fragment range; the v-if branch keeps its own block.
+  let code = transform(
+    "const App = defineVaporComponent(() => <section><><b>x</b>{name.value}</><i v-if={on.value}>y</i></section>)",
+    Some(TransformOptions {
+      ssr: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { createVNodeCache as _createVNodeCache, normalizeVNode as _normalizeVNode } from "/vue-jsx/vdom";
+  import { defineVaporSSRComponent as _defineVaporSSRComponent } from "/vue-jsx/vapor";
+  import { createBlock as _createBlock, createCommentVNode as _createCommentVNode, createVNode as _createVNode, openBlock as _openBlock } from "vue";
+  const _hoisted_1 = { key: 0 };
+  const App = _defineVaporSSRComponent(() => (() => {
+  	const _cache = _createVNodeCache("c2c8427c");
+  	return _openBlock(), _createBlock("section", null, [
+  		_cache[0] || (_cache[0] = _createVNode("b", null, "x", -1)),
+  		_normalizeVNode(() => name.value),
+  		on.value ? (_openBlock(), _createBlock("i", _hoisted_1, "y")) : _createCommentVNode("", true)
+  	]);
+  })());
+  "#);
+}

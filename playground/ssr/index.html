@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>vapor SSR hydration — issue #89</title>
+    <style>
+      body {
+        font:
+          14px/1.5 ui-sans-serif,
+          system-ui,
+          sans-serif;
+        margin: 0;
+        padding: 24px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        background: #fafafa;
+        color: #111;
+      }
+      h1 {
+        font-size: 16px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 16px;
+        color: #666;
+      }
+      #app section,
+      #app ul {
+        border-left: 3px solid #ddd;
+        padding: 4px 10px;
+        margin: 0 0 8px;
+        font-family: ui-monospace, monospace;
+      }
+      #app ul {
+        list-style: none;
+      }
+      #panel {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 16px;
+        background: #fff;
+        align-self: start;
+      }
+      #status {
+        font-weight: 600;
+      }
+      #structure {
+        color: #0a7a2f;
+      }
+      #known {
+        color: #8a6d3b;
+        background: #fcf8e3;
+        border-left: 3px solid #e0c98a;
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      #component {
+        color: #8a6d3b;
+        background: #fcf8e3;
+        border-left: 3px solid #e0c98a;
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      #component[data-ok='false'] {
+        color: #0a7a2f;
+        background: #eefaf1;
+        border-left-color: #9ad3ac;
+      }
+      #structure[data-ok='false'] {
+        color: #c0392b;
+        font-weight: 600;
+      }
+      button {
+        margin: 0 6px 12px 0;
+        padding: 4px 10px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        background: #f5f5f5;
+        cursor: pointer;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 4px 6px;
+        border-bottom: 1px solid #eee;
+      }
+      tr.ok td:last-child {
+        color: #0a7a2f;
+        font-weight: 700;
+      }
+      tr.bad {
+        background: #fff1f0;
+      }
+      tr.bad td:last-child {
+        color: #c0392b;
+        font-weight: 700;
+      }
+      code {
+        background: #f2f2f2;
+        padding: 1px 3px;
+        border-radius: 3px;
+      }
+      tr.bad code {
+        background: #ffe3e0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"><!--app-html--></div>
+    <aside id="panel">
+      <p id="status">waiting for hydration…</p>
+      <p id="structure"></p>
+      <p id="component"></p>
+      <p id="known">
+        The last row is the shape issue #89 is about: <code>&lt;Box&gt;…&lt;/Box&gt;</code>,
+        children handed to a component. <code>ssr: true</code> compiles to vnodes, so Vue's vnode
+        server renderer wraps the slot children in
+        <code>&lt;!--[--&gt;</code>/<code>&lt;!--]--&gt;</code>, and vapor's client steps over any
+        range as one logical child — <code>child()</code> hands the block the range's open comment.
+        The block now takes the range over: it hydrates against what the range holds, keeps the
+        nodes it took and drops the rest.
+      </p>
+      <p id="errors"></p>
+      <button data-act="rename">name → Bob</button>
+      <button data-act="toggle">toggle on</button>
+      <button data-act="grow">items → 2, 3</button>
+      <table id="report">
+        <thead>
+          <tr>
+            <th>case</th>
+            <th>expected</th>
+            <th>after hydration</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </aside>
+    <script type="module" src="/src/entry-client.ts"></script>
+  </body>
+</html>

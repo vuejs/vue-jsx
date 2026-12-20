@@ -36,9 +36,11 @@ fn interpolation() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n0 = _createNodes(1, 2, () => a + b + c);
+  	const _n0 = _setNodes(_t0(), 1, 2, () => a + b + c);
   	return _n0;
   })();
   "#);
@@ -55,9 +57,11 @@ fn on_consecutive_text() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n0 = _createNodes("hello world");
+  	const _n0 = _setNodes(_t0(), "hello world");
   	return _n0;
   })();
   "#);
@@ -74,12 +78,13 @@ fn consecutive_text() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
   import { template as _template } from "vue";
-  const _t0 = _template("<div>", 2);
+  const _t0 = _template(" ");
+  const _t1 = _template("<div>", 2);
   (() => {
-  	const _n2 = _t0();
-  	const _n0 = _createNodes(() => msg, " ");
+  	const _n0 = _setNodes(_t0(), () => msg, " ");
+  	const _n2 = _t1();
   	return [_n0, _n2];
   })();
   "#);
@@ -248,21 +253,22 @@ fn conditional_expression() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes, createNodes as _createNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<span> ");
   const _t1 = _template("<div>fail", 2);
+  const _t2 = _template(" ");
   (() => {
   	const _n0 = _createIf(() => ok, () => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => msg);
   		return _n2;
   	}, () => _createIf(() => fail, () => {
   		const _n4 = _t1();
   		return _n4;
   	}, () => {
-  		const _n6 = _createNodes(null);
+  		const _n6 = _setNodes(_t2(), null);
   		return _n6;
   	}, 545), 269);
   	return _n0;
@@ -281,24 +287,25 @@ fn multiple_conditional() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
   import { createIf as _createIf, template as _template } from "vue";
-  const _t0 = _template(" ", 2);
-  const _t1 = _template("<span>", 2);
+  const _t0 = _template(" ");
+  const _t1 = _template(" ", 2);
+  const _t2 = _template("<span>", 2);
   (() => {
   	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _createNodes(() => ok);
+  		const _n2 = _setNodes(_t0(), () => ok);
   		return _n2;
   	}, () => {
-  		const _n4 = _createNodes(() => fail);
+  		const _n4 = _setNodes(_t0(), () => fail);
   		return _n4;
   	}, 266);
-  	const _n5 = _t0();
+  	const _n5 = _t1();
   	const _n6 = _createIf(() => foo, () => {
-  		const _n8 = _createNodes(() => foo);
+  		const _n8 = _setNodes(_t0(), () => foo);
   		return _n8;
   	}, () => {
-  		const _n10 = _t1();
+  		const _n10 = _t2();
   		return _n10;
   	}, 582);
   	return [
@@ -323,16 +330,17 @@ fn text_before_parenthesized_conditional_is_kept() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("a", 2);
+  const _t1 = _template(" ");
   (() => {
   	const _n0 = _t0();
   	const _n1 = _createIf(() => ok, () => {
-  		const _n3 = _createNodes(() => a);
+  		const _n3 = _setNodes(_t1(), () => a);
   		return _n3;
   	}, () => {
-  		const _n5 = _createNodes(() => b);
+  		const _n5 = _setNodes(_t1(), () => b);
   		return _n5;
   	}, 266);
   	return [_n0, _n1];
@@ -354,19 +362,20 @@ fn text_before_parenthesized_conditional_in_element_is_kept() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes, createNodes as _createNodes } from "/vue-jsx/vapor";
-  import { child as _child, createIf as _createIf, next as _next, setInsertionState as _setInsertionState, template as _template } from "vue";
-  const _t0 = _template("<div>a<!> <span>", 1);
+  import { setNodes as _setNodes, child as _child, next as _next } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
+  const _t0 = _template(" ");
+  const _t1 = _template("<div>a<!> <span>", 1);
   (() => {
-  	const _n7 = _t0();
+  	const _n7 = _t1();
   	const _n6 = _next(_child(_n7));
   	const _n5 = _next(_n6, true);
   	_setInsertionState(_n7, _n6);
   	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _createNodes(() => a);
+  		const _n2 = _setNodes(_t0(), () => a);
   		return _n2;
   	}, () => {
-  		const _n4 = _createNodes(() => b);
+  		const _n4 = _setNodes(_t0(), () => b);
   		return _n4;
   	}, 266);
   	_setNodes(_n5, () => x);
@@ -386,13 +395,14 @@ fn logical_expression() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes, createNodes as _createNodes } from "/vue-jsx/vapor";
-  import { template as _template, txt as _txt } from "vue";
-  const _t0 = _template("<div> ", 1);
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
+  const _t1 = _template("<div> ", 1);
   (() => {
-  	const _n0 = _createNodes(() => ok && (() => {
-  		const _n0 = _t0();
-  		const _x0 = _txt(_n0);
+  	const _n0 = _setNodes(_t0(), () => ok && (() => {
+  		const _n0 = _t1();
+  		const _x0 = _child(_n0, true);
   		_setNodes(_x0, () => msg);
   		return _n0;
   	})());
@@ -412,15 +422,15 @@ fn logical_expression_or() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
   const _t0 = _template("<div> ", 1);
   (() => {
   	const _n0 = _t0();
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_setNodes(_x0, () => foo || (() => {
   		const _n0 = _t0();
-  		const _x0 = _txt(_n0);
+  		const _x0 = _child(_n0, true);
   		_setNodes(_x0, () => foo);
   		return _n0;
   	})());
@@ -440,15 +450,15 @@ fn logical_expression_coalesce() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
   const _t0 = _template("<div> ", 1);
   (() => {
   	const _n0 = _t0();
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_setNodes(_x0, () => foo ?? (() => {
   		const _n0 = _t0();
-  		const _x0 = _txt(_n0);
+  		const _x0 = _child(_n0, true);
   		_setNodes(_x0, () => foo);
   		return _n0;
   	})());
@@ -474,26 +484,27 @@ fn expression_map() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes, createNodes as _createNodes } from "/vue-jsx/vapor";
-  import { template as _template, txt as _txt } from "vue";
-  const _t0 = _template("<div>1", 3);
-  const _t1 = _template("<span> ", 1);
-  const _t2 = _template("<br>", 3);
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
+  const _t1 = _template("<div>1", 3);
+  const _t2 = _template("<span> ", 1);
+  const _t3 = _template("<br>", 3);
   (() => {
-  	const _n0 = _createNodes(() => Array.from({ length: count.value }).map((_, index) => {
+  	const _n0 = _setNodes(_t0(), () => Array.from({ length: count.value }).map((_, index) => {
   		if (index > 1) {
   			return (() => {
-  				const _n0 = _t0();
+  				const _n0 = _t1();
   				return _n0;
   			})();
   		} else {
   			return [(() => {
-  				const _n0 = _t1();
-  				const _x0 = _txt(_n0);
+  				const _n0 = _t2();
+  				const _x0 = _child(_n0, true);
   				_setNodes(_x0, "(", () => index, ") lt 1");
   				return _n0;
   			})(), (() => {
-  				const _n0 = _t2();
+  				const _n0 = _t3();
   				return _n0;
   			})()];
   		}
@@ -518,8 +529,8 @@ fn expression_with_comment() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { child as _child, template as _template } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
   const _t0 = _template("<div> <a>", 1);
   (() => {
   	const _n1 = _t0();
@@ -560,16 +571,44 @@ fn slot_literal_interpolation() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n1 = _createComponent(Comp, null, _extend(() => {
-  		const _n0 = _createNodes("Hello");
+  	const _n1 = _createComponent(Comp, null, () => {
+  		const _n0 = _setNodes(_t0(), "Hello");
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n1;
   })();
   "#)
+}
+
+#[test]
+fn fragment_identifier_child_is_a_child_not_slots() {
+  // `<Fragment>` has no named slots: a lone identifier child is a child value like it is
+  // for an element, so it compiles to a template + setNodes block inside the fragment's
+  // render function rather than a `{ $: [...] }` slot source.
+  let code = transform(
+    r#"<Fragment>{Hello}</Fragment>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
+  (() => {
+  	const _n1 = _createComponent(Fragment, null, () => {
+  		const _n0 = _setNodes(_t0(), () => Hello);
+  		return _n0;
+  	}, true);
+  	return _n1;
+  })();
+  "#);
 }
 
 #[test]
@@ -583,9 +622,11 @@ fn fragment_with_interpolation() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n0 = _createNodes("Message: ", "Hello", "!");
+  	const _n0 = _setNodes(_t0(), "Message: ", "Hello", "!");
   	return _n0;
   })();
   "#)
@@ -629,8 +670,8 @@ fn text_references_among_element_children() {
   assert!(code.contains("const _n2 = _next(_n1, true)"));
   assert!(code.contains("const _n3 = _nthChild(_n4, 4, true)"));
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { child as _child, next as _next, nthChild as _nthChild, renderEffect as _renderEffect, setProp as _setProp, template as _template } from "vue";
+  import { setNodes as _setNodes, child as _child, next as _next, nthChild as _nthChild } from "/vue-jsx/vapor";
+  import { renderEffect as _renderEffect, setProp as _setProp, template as _template } from "vue";
   const _t0 = _template("<p> <br> <br> ", 1);
   (() => {
   	const _n4 = _t0();
@@ -658,7 +699,7 @@ fn empty_literal_next_to_an_element_in_slot_content() {
     }),
   )
   .code;
-  assert!(code.contains(r#"_createNodes("")"#), "{code}");
+  assert!(code.contains(r#"_n0 = _setNodes(_t0(), "")"#), "{code}");
   assert!(code.contains("return [_n0, _n1]"), "{code}");
 }
 
@@ -675,12 +716,13 @@ fn leading_lt_in_root_level_text_is_materialized() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
   import { template as _template } from "vue";
-  const _t0 = _template("<i>", 2);
+  const _t0 = _template(" ");
+  const _t1 = _template("<i>", 2);
   (() => {
-  	const _n1 = _t0();
-  	const _n0 = _createNodes("<b>");
+  	const _n0 = _setNodes(_t0(), "<b>");
+  	const _n1 = _t1();
   	return [_n0, _n1];
   })();
   "#);
@@ -697,13 +739,14 @@ fn leading_lt_in_component_and_custom_element_text_is_materialized() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n1 = _createComponent(Comp, null, _extend(() => {
-  		const _n0 = _createNodes("<b>foo</b>");
+  	const _n1 = _createComponent(Comp, null, () => {
+  		const _n0 = _setNodes(_t0(), "<b>foo</b>");
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n1;
   })();
   "#);
@@ -717,13 +760,14 @@ fn leading_lt_in_component_and_custom_element_text_is_materialized() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
-  import { createPlainElement as _createPlainElement, extend as _extend } from "vue";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { createPlainElement as _createPlainElement, template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n1 = _createPlainElement("my-el", null, _extend(() => {
-  		const _n0 = _createNodes("<b>x</b>");
+  	const _n1 = _createPlainElement("my-el", null, () => {
+  		const _n0 = _setNodes(_t0(), "<b>x</b>");
   		return _n0;
-  	}, { _: 1 }), true);
+  	}, true);
   	return _n1;
   })();
   "#);
@@ -741,9 +785,11 @@ fn leading_lt_text_adjacent_to_interpolation_is_merged() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n0 = _createNodes("<b>", () => x);
+  	const _n0 = _setNodes(_t0(), "<b>", () => x);
   	return _n0;
   })();
   "#);
@@ -757,9 +803,11 @@ fn leading_lt_text_adjacent_to_interpolation_is_merged() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n0 = _createNodes(() => x, "<b>");
+  	const _n0 = _setNodes(_t0(), () => x, "<b>");
   	return _n0;
   })();
   "#);
@@ -779,11 +827,12 @@ fn leading_lt_text_in_transparent_fragment_inside_template_is_merged() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf } from "vue";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { createIf as _createIf, template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
   	const _n0 = _createIf(() => "ok", () => {
-  		const _n2 = _createNodes("<b>", () => x);
+  		const _n2 = _setNodes(_t0(), "<b>", () => x);
   		return _n2;
   	}, null, 17);
   	return _n0;
@@ -806,8 +855,8 @@ fn leading_text_in_transparent_fragment_counts_as_one_unit() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { child as _child, createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<span>", 2);
   const _t1 = _template("<div> ", 1);
   (() => {
@@ -855,11 +904,12 @@ fn leading_lt_in_template_directive_text_is_materialized() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf } from "vue";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { createIf as _createIf, template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
   	const _n0 = _createIf(() => "ok", () => {
-  		const _n2 = _createNodes("<b>foo</b>");
+  		const _n2 = _setNodes(_t0(), "<b>foo</b>");
   		return _n2;
   	}, null, 18);
   	return _n0;
@@ -875,13 +925,14 @@ fn leading_lt_in_template_directive_text_is_materialized() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor } from "vue";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
+  import { createFor as _createFor, template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
-  		const _n2 = _createNodes("<b>x</b>");
+  		const _n2 = _setNodes(_t0(), "<b>x</b>");
   		return _n2;
-  	}, void 0, 64);
+  	}, void 0, 72);
   	return _n0;
   })();
   "#);
@@ -923,12 +974,12 @@ fn literal_interpolation_in_a_table_part_uses_a_text_node() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
   const _t0 = _template("<table> ", 1);
   (() => {
   	const _n0 = _t0();
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_setNodes(_x0, "ab");
   	return _n0;
   })();

@@ -276,15 +276,15 @@ fn nested_root_v_for_fallbck() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, createIf as _createIf, createSlot as _createSlot, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, createIf as _createIf, createSlot as _createSlot, template as _template } from "vue";
   const _t0 = _template("<span> ");
   (() => {
   	const _n0 = _createSlot("default", null, () => {
   		const _n1 = _createIf(() => ok, () => {
   			const _n3 = _createFor(() => items, (_for_item0) => {
   				const _n5 = _t0();
-  				const _x5 = _txt(_n5);
+  				const _x5 = _child(_n5, true);
   				_setNodes(_x5, () => _for_item0.value);
   				return _n5;
   			}, void 0, 8);

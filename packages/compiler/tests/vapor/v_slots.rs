@@ -15,10 +15,12 @@ fn basic() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
   	const _n0 = _createComponent(Comp, null, ({ foo }) => (() => {
-  		const _n0 = _createNodes(() => foo + bar);
+  		const _n0 = _setNodes(_t0(), () => foo + bar);
   		return _n0;
   	})(), true);
   	return _n0;
@@ -124,24 +126,25 @@ fn v_slot_with_v_slots() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
   	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
   		const _n0 = _createComponent(Comp, { bar: () => _slotProps0.bar }, { $: [() => _normalizeVaporSlots({
   			bar: _slotProps0.bar,
   			default: ({ foo }) => (() => {
-  				const _n0 = _createNodes(() => foo + _slotProps0.bar, () => (() => {
-  					const _n2 = _createComponent(Comp, null, _extend((_slotProps1) => {
-  						const _n0 = _createNodes(() => _slotProps0.bar, () => _slotProps1.baz);
+  				const _n0 = _setNodes(_t0(), () => foo + _slotProps0.bar, () => (() => {
+  					const _n2 = _createComponent(Comp, null, (_slotProps1) => {
+  						const _n0 = _setNodes(_t0(), () => _slotProps0.bar, () => _slotProps1.baz);
   						return _n0;
-  					}, { _: 1 }), true);
+  					}, true);
   					return _n2;
   				})());
   				return _n0;
   			})()
   		})] });
-  		const _n1 = _createNodes(() => _slotProps0.bar);
+  		const _n1 = _setNodes(_t0(), () => _slotProps0.bar);
   		return [_n0, _n1];
   	}, true);
   	return _n2;

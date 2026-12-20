@@ -385,6 +385,13 @@ fn has_stable_slot_root<'a>(
 
     match operation.as_ref() {
       OperationNode::CreateComponent(_) => return true,
+      // A text run renders its blank template as the block's root, like any other
+      // template child: its own operation only fills that node.
+      OperationNode::SetNodes(oper) if oper.assigned => {
+        if is_stable_template_slot_root(oper.template, context) {
+          return true;
+        }
+      }
       OperationNode::Key(operation) => {
         let nested = get_returned_dynamic_indices(&operation.block);
         if has_stable_slot_root(&operation.block, &nested, context) {

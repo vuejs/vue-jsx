@@ -400,8 +400,8 @@ fn applies_custom_directives_after_props_children_and_v_model() {
     "_applyTextModel(_n6, () => text, (_value) => text = _value);\n\t_withVaporDirectives(_n0, [[_directive_dir]]);\n\treturn _n0;"
   ));
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { applyTextModel as _applyTextModel, child as _child, createIf as _createIf, next as _next, renderEffect as _renderEffect, resolveDirective as _resolveDirective, setInsertionState as _setInsertionState, setProp as _setProp, template as _template, withVaporDirectives as _withVaporDirectives } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent, child as _child, next as _next } from "/vue-jsx/vapor";
+  import { applyTextModel as _applyTextModel, createIf as _createIf, renderEffect as _renderEffect, resolveDirective as _resolveDirective, setInsertionState as _setInsertionState, setProp as _setProp, template as _template, withVaporDirectives as _withVaporDirectives } from "vue";
   const _t0 = _template("<span>", 2);
   const _t1 = _template("<div> <!><!><input>", 1);
   (() => {

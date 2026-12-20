@@ -166,7 +166,13 @@ pub struct SetNodesIRNode<'a> {
   pub element: i32,
   pub once: bool,
   pub values: Vec<Expression<'a>>,
-  pub generated: bool, // whether this is a generated empty text node by `processTextLikeContainer`
+  // whether this is a generated empty text node by `processTextLikeContainer`
+  pub generated: bool,
+  /// Whether the call produces the block's own node: a text run that nothing has inserted
+  /// yet hands back the nodes it resolved, so the block is whatever the call returns.
+  /// The template it fills travels with it, since the call then declares the block.
+  pub assigned: bool,
+  pub template: Option<i32>,
 }
 
 #[derive(Debug)]
@@ -194,14 +200,6 @@ pub struct SetTemplateRefIRNode<'a> {
   pub element: i32,
   pub value: Expression<'a>,
   pub ref_for: bool,
-}
-
-#[derive(Debug)]
-pub struct CreateNodesIRNode<'a> {
-  pub create_nodes: bool,
-  pub id: i32,
-  pub once: bool,
-  pub values: Vec<Expression<'a>>,
 }
 
 #[derive(Debug)]
@@ -292,7 +290,6 @@ pub enum OperationNode<'a> {
   SetHtml(SetHtmlIRNode<'a>),
   SetEvent(SetEventIRNode<'a>),
   SetTemplateRef(SetTemplateRefIRNode<'a>),
-  CreateNodes(CreateNodesIRNode<'a>),
   InsertNode(InsertNodeIRNode),
   Directive(DirectiveIRNode<'a>),
   CreateComponent(CreateComponentIRNode<'a>),

@@ -34,7 +34,11 @@ pub unsafe fn transform_v_slots<'a>(
   let ast = context.ast;
   let node_ptr = node as *mut oxc_allocator::Box<JSXElement>;
   let is_component = directives.is_component;
-  if is_component {
+  // `<Fragment>` is not a component with slots: its children are always its default body.
+  // A lone expression child like `{Hello}` is therefore a child value (compiled to a
+  // template + `setNodes` block), not a slots object, and named slots make no sense.
+  let is_fragment = matches!(directives.tag_name, "Fragment" | "_Fragment");
+  if is_component && !is_fragment {
     let mut first_child_index = None;
     for (i, child) in unsafe { &mut *node_ptr }.children.iter().enumerate() {
       if !is_empty_text(child) {
@@ -76,7 +80,7 @@ pub unsafe fn transform_v_slots<'a>(
   }
 
   if let Some(dir) = directives.v_slots.as_mut() {
-    if !is_component {
+    if !is_component || is_fragment {
       context.options.on_error.as_ref()(
         ErrorCodes::VSlotMisplaced.message(),
         unsafe { &*node_ptr }.span,

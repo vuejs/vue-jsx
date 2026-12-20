@@ -9,8 +9,7 @@ use oxc_span::{GetSpan, SPAN};
 
 use crate::{
   ir::index::{
-    BlockIRNode, CreateNodesIRNode, DynamicFlag, GetTextChildIRNode, IfIRNode, OperationNode,
-    SetNodesIRNode,
+    BlockIRNode, DynamicFlag, GetTextChildIRNode, IfIRNode, OperationNode, SetNodesIRNode,
   },
   transform::{TransformContext, v_if::encode_if_block_shape},
 };
@@ -282,6 +281,8 @@ fn register_text_placeholder<'a>(
       once,
       values,
       generated: false,
+      assigned: false,
+      template: None,
     }),
     None,
   );
@@ -350,18 +351,34 @@ fn register_create_nodes<'a>(
   if values.is_empty() {
     return;
   }
+  // The run is one text node on the server, so the block takes a blank text template of
+  // its own and `setNodes` fills it. A run of several values then keeps each of them in
+  // its own node, the way the same run inside an element does, instead of building the
+  // whole run imperatively where nothing can claim the server's node.
+  //
+  // The template is registered here rather than left to the caller: it is not the block's
+  // markup, so it must not be registered as static — a static text template is compared
+  // against the server's text, and this one only ever stands in for it. Its content is the
+  // same single space the template compiler uses for a text run: while hydrating the
+  // runtime treats `" "` and `""` alike as a blank text target, so it adopts the server's
+  // text node either way, and one text node is what both a mount and an adoption produce.
+  let template = context.push_template(String::from(" "), 0, false);
+  context_block.dynamic.template = Some(template);
   let id = context.reference(&mut context_block.dynamic);
   let once = *context.in_v_once.borrow();
-  context.register_operation(
-    context_block,
-    OperationNode::CreateNodes(CreateNodesIRNode {
-      create_nodes: true,
-      id,
-      once,
-      values,
-    }),
-    None,
-  );
+  // Keep the run on the child's own dynamic info rather than the block's operation list:
+  // a fragment/component renders its children in source order, and the template-based
+  // children are emitted in that order. Deferring the run behind all of them would make
+  // the hydration cursor walk the server nodes out of order.
+  context_block.dynamic.operation = Some(Box::new(OperationNode::SetNodes(SetNodesIRNode {
+    set_nodes: true,
+    element: id,
+    once,
+    values,
+    generated: false,
+    assigned: true,
+    template: Some(template),
+  })));
 }
 
 fn process_text_container<'a>(
@@ -412,6 +429,8 @@ fn process_text_container<'a>(
           values,
           // indicates this node is generated, so prefix should be "x" instead of "n"
           generated: true,
+          assigned: false,
+          template: None,
         }),
         None,
       );

@@ -58,7 +58,8 @@ fn static_style_of_a_v_show_element_is_bound_at_runtime() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { applyVShow as _applyVShow, child as _child, setStyle as _setStyle, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { applyVShow as _applyVShow, setStyle as _setStyle, template as _template } from "vue";
   const _t0 = _template("<div><span>", 1);
   (() => {
   	const _n1 = _t0();
@@ -126,7 +127,8 @@ fn a_bound_style_runs_after_the_v_show() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { applyVShow as _applyVShow, child as _child, renderEffect as _renderEffect, setStyle as _setStyle, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { applyVShow as _applyVShow, renderEffect as _renderEffect, setStyle as _setStyle, template as _template } from "vue";
   const _t0 = _template("<div><span>", 1);
   (() => {
   	const _n1 = _t0();

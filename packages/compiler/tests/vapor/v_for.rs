@@ -15,14 +15,14 @@ fn basic() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, on as _on, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, on as _on, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createFor(() => items, (_for_item0) => {
   		const _n2 = _t0();
   		_on(_n2, "click", () => remove(_for_item0.value));
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => _for_item0.value);
   		return _n2;
   	}, (item) => item.id, 8);
@@ -47,13 +47,13 @@ fn key_only_binding_pattern() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, template as _template } from "vue";
   const _t0 = _template("<tr> ");
   (() => {
   	const _n0 = _createFor(() => rows, (_for_item0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => _for_item0.value.id + _for_item0.value.id);
   		return _n2;
   	}, (row) => row.id, 8);
@@ -109,13 +109,14 @@ fn selector_pattern1() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createFor as _createFor, createSelector as _createSelector, setText as _setText, template as _template, toDisplayString as _toDisplayString, txt as _txt } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, createSelector as _createSelector, setText as _setText, template as _template, toDisplayString as _toDisplayString } from "vue";
   const _t0 = _template("<tr> ");
   (() => {
   	const _selector0 = _createSelector(() => selected);
   	const _n0 = _createFor(() => rows, (_for_item0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_selector0(_for_item0.value.id, () => {
   			_setText(_x2, _toDisplayString(selected === _for_item0.value.id ? "danger" : ""));
   		});
@@ -373,8 +374,8 @@ fn nested_v_for() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, setInsertionState as _setInsertionState, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<span> ");
   const _t1 = _template("<div>");
   (() => {
@@ -383,7 +384,7 @@ fn nested_v_for() {
   		_setInsertionState(_n5);
   		const _n2 = _createFor(() => _for_item0.value, (_for_item1) => {
   			const _n4 = _t0();
-  			const _x4 = _txt(_n4);
+  			const _x4 = _child(_n4, true);
   			_setNodes(_x4, () => _for_item1.value + _for_item0.value);
   			return _n4;
   		}, void 0, 9);
@@ -405,13 +406,13 @@ fn object_value_key_and_index() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, template as _template } from "vue";
   const _t0 = _template("<span> ");
   (() => {
   	const _n0 = _createFor(() => items, (_for_item0, _for_key0, _for_index0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => id, () => _for_item0.value, () => _for_index0.value);
   		return _n2;
   	}, (value, key, index) => id, 8);
@@ -431,13 +432,13 @@ fn object_de_structured_value() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, template as _template } from "vue";
   const _t0 = _template("<span> ");
   (() => {
   	const _n0 = _createFor(() => items, (_for_item0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => _for_item0.value.id, () => _for_item0.value.value);
   		return _n2;
   	}, ({ id, value }) => id, 8);
@@ -457,13 +458,13 @@ fn object_de_structured_value_with_rest() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, getRestElement as _getRestElement, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, getRestElement as _getRestElement, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0, _for_key0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => _for_item0.value.id + _getRestElement(_for_item0.value, ["id"]) + _for_key0.value);
   		return _n2;
   	}, ({ id, ...other }, index) => id, 8);
@@ -483,13 +484,13 @@ fn array_de_structured_value() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0, _for_key0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => _for_item0.value[0] + _for_item0.value[1] + _for_key0.value);
   		return _n2;
   	}, ([id, other], index) => id, 8);
@@ -502,13 +503,13 @@ fn array_de_structured_value() {
 fn array_de_structured_value_with_rest() {
   let code = transform("<div v-for={([id, [foo], {bar}, ...other], index) in list} key={id}>{ id + other + index + foo + bar }</div>", Some(TransformOptions { vapor: true, ..Default::default() })).code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0, _for_key0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => _for_item0.value[0] + _for_item0.value.slice(3) + _for_key0.value + _for_item0.value[1][0] + _for_item0.value[2].bar);
   		return _n2;
   	}, ([id, [foo], {bar}, ...other], index) => id, 8);
@@ -530,13 +531,13 @@ fn aliases_with_complex_expressions() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => _for_item0.value.foo + baz + _for_item0.value.baz[0]);
   		return _n2;
   	}, void 0, 8);
@@ -558,8 +559,8 @@ fn fast_remove_flag() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, setInsertionState as _setInsertionState, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<span> ");
   const _t1 = _template("<div>", 1);
   (() => {
@@ -567,7 +568,7 @@ fn fast_remove_flag() {
   	_setInsertionState(_n3);
   	const _n0 = _createFor(() => i, (_for_item0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => _for_item0.value + i);
   		return _n2;
   	}, void 0, 9);
@@ -632,17 +633,17 @@ fn v_for_single_node_flag_is_not_set_for_fragment_item_blocks() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, template as _template } from "vue";
   const _t0 = _template("<div> </div>");
   const _t1 = _template("<span> ");
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
   		const _n2 = _t0();
   		const _n3 = _t1();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => _for_item0.value);
-  		const _x3 = _txt(_n3);
+  		const _x3 = _child(_n3, true);
   		_setNodes(_x3, () => _for_item0.value);
   		return [_n2, _n3];
   	}, void 0, 64);
@@ -718,14 +719,14 @@ fn v_for_on_template_with_nested_v_for_child_marks_fragment_block() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createFor(() => rows, (_for_item0) => {
   		const _n2 = _createFor(() => _for_item0.value, (_for_item1) => {
   			const _n4 = _t0();
-  			const _x4 = _txt(_n4);
+  			const _x4 = _child(_n4, true);
   			_setNodes(_x4, () => _for_item1.value);
   			return _n4;
   		}, void 0, 8);
@@ -777,14 +778,14 @@ fn v_for_on_template_with_keyed_child_marks_fragment_block() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, createKeyedFragment as _createKeyedFragment, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, createKeyedFragment as _createKeyedFragment, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createFor(() => items, (_for_item0) => {
   		const _n2 = _createKeyedFragment(() => _for_item0.value.id, () => {
   			const _n4 = _t0();
-  			const _x4 = _txt(_n4);
+  			const _x4 = _child(_n4, true);
   			_setNodes(_x4, () => _for_item0.value.text);
   			return _n4;
   		});
@@ -820,14 +821,14 @@ fn identifiers() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, renderEffect as _renderEffect, setProp as _setProp, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, renderEffect as _renderEffect, setProp as _setProp, template as _template } from "vue";
   const _t0 = _template("<div> ");
   let item = "";
   (() => {
   	const _n0 = _createFor(() => items, (_for_item0, _for_key0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => ((item) => {
   			let index = 1;
   			return [item, index];
@@ -854,13 +855,13 @@ fn expression_object() {
       {item}
     </div>", Some(TransformOptions { vapor: true, ..Default::default() })).code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, renderEffect as _renderEffect, setProp as _setProp, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, renderEffect as _renderEffect, setProp as _setProp, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createFor(() => Array.from({ length: count.value }).map((_, id) => ({ id })), (_for_item0, _for_key0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => _for_item0.value);
   		_renderEffect(() => _setProp(_n2, "id", _for_key0.value));
   		return _n2;
@@ -981,13 +982,13 @@ fn v_for_alias_with_default_value() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, getDefaultValue as _getDefaultValue, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, getDefaultValue as _getDefaultValue, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createFor(() => items, (_for_item0, _for_key0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => ({ index: _getDefaultValue(_for_key0.value, () => 0) }));
   		return _n2;
   	}, void 0, 8);
@@ -1007,13 +1008,13 @@ fn v_for_alias_with_default_value_on_key_and_index() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, getDefaultValue as _getDefaultValue, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, getDefaultValue as _getDefaultValue, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createFor(() => items, (_for_item0, _for_key0, _for_index0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => ({ item: _getDefaultValue(_for_item0.value, () => "x") }), () => ({ index: _getDefaultValue(_for_index0.value, () => 99) }));
   		return _n2;
   	}, void 0, 8);
@@ -1046,13 +1047,13 @@ fn v_for_destructured_key_alias() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createFor as _createFor, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createFor(() => items, (_for_item0, _for_key0) => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => ({ item: _for_item0.value }), () => ({ k: _for_key0.value.k }));
   		return _n2;
   	}, void 0, 8);

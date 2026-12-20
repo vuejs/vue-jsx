@@ -18,8 +18,8 @@ fn basic() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { child as _child, next as _next, setClass as _setClass, template as _template } from "vue";
+  import { setNodes as _setNodes, child as _child, next as _next } from "/vue-jsx/vapor";
+  import { setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div> <span>", 1);
   (() => {
   	const _n2 = _t0();
@@ -64,7 +64,8 @@ fn on_nested_plain_element() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { child as _child, setProp as _setProp, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { setProp as _setProp, template as _template } from "vue";
   const _t0 = _template("<div><div>", 1);
   (() => {
   	const _n1 = _t0();
@@ -227,18 +228,18 @@ fn drops_v_once_on_a_v_else_if_branch() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createIf(() => a, () => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => x);
   		return _n2;
   	}, () => _createIf(() => b, () => {
   		const _n4 = _t0();
-  		const _x4 = _txt(_n4);
+  		const _x4 = _child(_n4, true);
   		_setNodes(_x4, () => y);
   		return _n4;
   	}), 269);
@@ -258,18 +259,18 @@ fn drops_v_once_on_a_v_else_branch() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createIf(() => a, () => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => x);
   		return _n2;
   	}, () => {
   		const _n4 = _t0();
-  		const _x4 = _txt(_n4);
+  		const _x4 = _child(_n4, true);
   		_setNodes(_x4, () => y);
   		return _n4;
   	}, 261);
@@ -289,18 +290,18 @@ fn keeps_v_once_on_the_head_for_every_branch() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n0 = _createIf(() => a, () => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, x);
   		return _n2;
   	}, () => _createIf(() => b, () => {
   		const _n4 = _t0();
-  		const _x4 = _txt(_n4);
+  		const _x4 = _child(_n4, true);
   		_setNodes(_x4, y);
   		return _n4;
   	}, null, 17), 29);
@@ -320,8 +321,8 @@ fn keeps_an_inherited_v_once_for_every_branch() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div> ");
   const _t1 = _template("<section>", 1);
   (() => {
@@ -329,12 +330,12 @@ fn keeps_an_inherited_v_once_for_every_branch() {
   	_setInsertionState(_n5);
   	const _n0 = _createIf(() => a, () => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, x);
   		return _n2;
   	}, () => _createIf(() => b, () => {
   		const _n4 = _t0();
-  		const _x4 = _txt(_n4);
+  		const _x4 = _child(_n4, true);
   		_setNodes(_x4, y);
   		return _n4;
   	}, null, 17), 29);
@@ -354,19 +355,19 @@ fn does_not_inherit_v_once_through_a_component() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, extend as _extend, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, extend as _extend, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
   	const _n6 = _createComponent(Comp, null, _extend(() => {
   		const _n0 = _createIf(() => a, () => {
   			const _n2 = _t0();
-  			const _x2 = _txt(_n2);
+  			const _x2 = _child(_n2, true);
   			_setNodes(_x2, () => x);
   			return _n2;
   		}, () => _createIf(() => b, () => {
   			const _n4 = _t0();
-  			const _x4 = _txt(_n4);
+  			const _x4 = _child(_n4, true);
   			_setNodes(_x4, () => y);
   			return _n4;
   		}, null, 129), 397);
@@ -427,8 +428,8 @@ fn with_conditional_expression() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<span> ");
   const _t1 = _template("<div>fail", 2);
   const _t2 = _template("<div>", 1);
@@ -437,7 +438,7 @@ fn with_conditional_expression() {
   	_setInsertionState(_n5);
   	const _n0 = _createIf(() => ok, () => {
   		const _n2 = _t0();
-  		const _x2 = _txt(_n2);
+  		const _x2 = _child(_n2, true);
   		_setNodes(_x2, msg);
   		return _n2;
   	}, () => {
@@ -488,8 +489,8 @@ fn execution_order() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { child as _child, next as _next, nthChild as _nthChild, setProp as _setProp, template as _template, txt as _txt } from "vue";
+  import { setNodes as _setNodes, child as _child, next as _next, nthChild as _nthChild } from "/vue-jsx/vapor";
+  import { setProp as _setProp, template as _template } from "vue";
   const _t0 = _template("<div><span> </span> <br> <div> ", 1);
   (() => {
   	const _n4 = _t0();
@@ -497,12 +498,12 @@ fn execution_order() {
   	const _n1 = _next(_n0, true);
   	const _n2 = _nthChild(_n4, 3, true);
   	const _n3 = _next(_n2);
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_setNodes(_x0, foo);
   	_setNodes(_n1, () => bar);
   	_setNodes(_n2, () => baz);
   	_setProp(_n3, "foo", true);
-  	const _x3 = _txt(_n3);
+  	const _x3 = _child(_n3, true);
   	_setNodes(_x3, () => foo);
   	return _n4;
   })();
@@ -634,16 +635,17 @@ fn component_slot_content_keeps_its_effects() {
   // The component itself is once, but its slot content is executed by the child
   // on its own updates, so it keeps its reactive getters instead of being
   // frozen into the once ambient.
-  assert!(code.contains("_createNodes(() => _slotProps0.n, () => msg)"));
+  assert!(code.contains("_n0 = _setNodes(_t0(), () => _slotProps0.n, () => msg)"));
   assert!(!code.contains("_withOnce"));
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, { id: () => foo }, _extend((_slotProps0) => {
-  		const _n0 = _createNodes(() => _slotProps0.n, () => msg);
+  	const _n2 = _createComponent(Comp, { id: () => foo }, (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => _slotProps0.n, () => msg);
   		return _n0;
-  	}, { _: 1 }), true, true);
+  	}, true, true);
   	return _n2;
   })();
   "#);

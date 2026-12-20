@@ -128,15 +128,16 @@ fn key_with_template_v_slot() {
   .code;
   // same as vdom: the key on a <template> slot is ignored
   assert!(!code.contains("_createKeyedFragment("));
-  assert!(code.contains("foo: _extend((_slotProps0) =>"));
+  assert!(code.contains("foo: (_slotProps0) =>"));
   assert_snapshot!(code, @r#"
-  import { createNodes as _createNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { template as _template } from "vue";
+  const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, null, { foo: _extend((_slotProps0) => {
-  		const _n0 = _createNodes(() => _slotProps0.x);
+  	const _n2 = _createComponent(Comp, null, { foo: (_slotProps0) => {
+  		const _n0 = _setNodes(_t0(), () => _slotProps0.x);
   		return _n0;
-  	}, { _: 1 }) }, true);
+  	} }, true);
   	return _n2;
   })();
   "#);
@@ -157,7 +158,8 @@ fn key_with_anchor_insertion_in_middle() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { child as _child, createKeyedFragment as _createKeyedFragment, next as _next, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { child as _child, next as _next } from "/vue-jsx/vapor";
+  import { createKeyedFragment as _createKeyedFragment, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<div><div></div><!><div>", 1);
   (() => {
@@ -367,7 +369,8 @@ fn nested_element_and_key() {
   assert!(code.contains("_setBlockKey("));
   assert!(code.contains("_child("));
   assert_snapshot!(code, @r#"
-  import { child as _child, setBlockKey as _setBlockKey, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { setBlockKey as _setBlockKey, template as _template } from "vue";
   const _t0 = _template("<div><span>", 1);
   (() => {
   	const _n1 = _t0();

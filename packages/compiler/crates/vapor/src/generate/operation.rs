@@ -16,7 +16,6 @@ use crate::generate::prop::gen_dynamic_props;
 use crate::generate::prop::gen_set_prop;
 use crate::generate::slot_outlet::gen_slot_outlet;
 use crate::generate::template_ref::gen_set_template_ref;
-use crate::generate::text::gen_create_nodes;
 use crate::generate::text::gen_get_text_child;
 use crate::generate::text::gen_set_nodes;
 use crate::generate::text::gen_set_text;
@@ -134,7 +133,6 @@ pub fn gen_operation<'a>(
     OperationNode::SetEvent(oper) => statements.push(gen_set_event(oper, context)),
     OperationNode::SetHtml(oper) => statements.push(gen_set_html(oper, context)),
     OperationNode::SetTemplateRef(oper) => statements.push(gen_set_template_ref(oper, context)),
-    OperationNode::CreateNodes(oper) => statements.push(gen_create_nodes(oper, context)),
     OperationNode::InsertNode(oper) => statements.push(gen_insert_node(oper, context)),
     OperationNode::Directive(oper) => {
       if let Some(statement) = gen_builtin_directive(oper, context) {

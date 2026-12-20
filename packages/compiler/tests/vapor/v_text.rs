@@ -15,11 +15,12 @@ fn should_convert_v_text_to_set_text() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setText as _setText, template as _template, toDisplayString as _toDisplayString, txt as _txt } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { renderEffect as _renderEffect, setText as _setText, template as _template, toDisplayString as _toDisplayString } from "vue";
   const _t0 = _template("<div> ", 1);
   (() => {
   	const _n0 = _t0();
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_renderEffect(() => _setText(_x0, _toDisplayString(str.value)));
   	return _n0;
   })();
@@ -77,11 +78,12 @@ fn should_set_literal_text_at_runtime_for_raw_text_elements() {
   )
   .code;
   assert_snapshot!(code.replace('\t', "  "), @r#"
-  import { setText as _setText, template as _template, txt as _txt } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { setText as _setText, template as _template } from "vue";
   const _t0 = _template("<script> ", 1);
   (() => {
     const _n0 = _t0();
-    const _x0 = _txt(_n0);
+    const _x0 = _child(_n0, true);
     _setText(_x0, "&<");
     return _n0;
   })();
@@ -166,11 +168,12 @@ fn literal_v_text_on_a_table_part_uses_a_text_node() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { setText as _setText, template as _template, txt as _txt } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { setText as _setText, template as _template } from "vue";
   const _t0 = _template("<table> ", 1);
   (() => {
   	const _n0 = _t0();
-  	const _x0 = _txt(_n0);
+  	const _x0 = _child(_n0, true);
   	_setText(_x0, "hello");
   	return _n0;
   })();

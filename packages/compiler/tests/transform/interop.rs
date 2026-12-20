@@ -21,11 +21,12 @@ fn basic() {
   .code;
   assert_snapshot!(code, @r#"
   import { createVNodeCache as _createVNodeCache } from "/vue-jsx/vdom";
-  import { createNodes as _createNodes } from "/vue-jsx/vapor";
+  import { setNodes as _setNodes } from "/vue-jsx/vapor";
   import { Fragment as _Fragment, createElementBlock as _createElementBlock, createElementVNode as _createElementVNode, openBlock as _openBlock, template as _template } from "vue";
   const _t0 = _template("<span>", 3);
   const _t1 = _template("<div>", 2);
-  const _t2 = _template("<div>", 3);
+  const _t2 = _template(" ");
+  const _t3 = _template("<div>", 3);
   const A = defineComponent(() => {
   	defineVaporComponent(() => (() => {
   		const _n0 = _t0();
@@ -42,12 +43,12 @@ fn basic() {
   		return _n0;
   	})());
   	const D = (() => {
+  		const _n0 = _setNodes(_t2(), () => foo, " ");
   		const _n2 = _t1();
-  		const _n0 = _createNodes(() => foo, " ");
   		return [_n0, _n2];
   	})();
   	return (() => {
-  		const _n0 = _t2();
+  		const _n0 = _t3();
   		return _n0;
   	})();
   });

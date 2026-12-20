@@ -1,5 +1,5 @@
 import * as Vue from 'vue'
-import { createComponent, createProxyComponent, normalizeNode } from './vapor'
+import { createComponent, createProxyComponent, isBlock, normalizeNode } from './vapor'
 import type { EventHandlers } from './jsx'
 import type {
   EmitFnToProps,
@@ -120,7 +120,7 @@ export function vaporH<T extends VaporHType>(type: T, ...[props, children]: Vapo
       type as any,
       resolvedProps,
       (children
-        ? typeof children === 'object' && !Array.isArray(children)
+        ? typeof children === 'object' && !isBlock(children)
           ? new Proxy(children, {
               get: (target, key, receiver) =>
                 createProxyComponent(Reflect.get(target, key, receiver), normalizeNode),

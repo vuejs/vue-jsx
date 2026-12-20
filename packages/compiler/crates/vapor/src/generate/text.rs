@@ -9,7 +9,6 @@ use oxc_span::SPAN;
 
 use crate::generate::CodegenContext;
 use crate::generate::expression::gen_expression;
-use crate::ir::index::CreateNodesIRNode;
 use crate::ir::index::GetTextChildIRNode;
 use crate::ir::index::SetNodesIRNode;
 use crate::ir::index::SetTextIRNode;
@@ -56,9 +55,19 @@ pub fn gen_set_text<'a>(oper: SetTextIRNode<'a>, context: &'a CodegenContext<'a>
 
 pub fn gen_get_text_child<'a>(
   oper: GetTextChildIRNode,
-  context: &CodegenContext<'a>,
+  context: &'a CodegenContext<'a>,
 ) -> Statement<'a> {
   let ast = context.ast;
+  let mut arguments = ArenaVec::new_in(ast);
+  arguments.push(
+    Expression::new_identifier(
+      SPAN,
+      Str::from_str_in(&format!("_n{}", oper.parent), ast),
+      ast,
+    )
+    .into(),
+  );
+  arguments.push(Expression::new_boolean_literal(SPAN, true, ast).into());
 
   Statement::VariableDeclaration(VariableDeclaration::boxed(
     SPAN,
@@ -76,19 +85,11 @@ pub fn gen_get_text_child<'a>(
           SPAN,
           Expression::new_identifier(
             SPAN,
-            Str::from_str_in(context.options.helper("_txt"), ast),
+            Str::from_str_in(context.options.helper("_child"), ast),
             ast,
           ),
           None,
-          ArenaVec::from_value_in(
-            Expression::new_identifier(
-              SPAN,
-              Str::from_str_in(&format!("_n{}", oper.parent), ast),
-              ast,
-            )
-            .into(),
-            ast,
-          ),
+          arguments,
           false,
           ast,
         )),
@@ -110,57 +111,39 @@ pub fn gen_set_nodes<'a>(
 
   let SetNodesIRNode {
     element,
-    values,
     generated,
-    once,
+    assigned,
+    template,
     ..
   } = oper;
 
-  let mut arguments = ArenaVec::new_in(ast);
-  arguments.push(
-    Expression::new_identifier(
-      SPAN,
-      Str::from_str_in(
-        &format!("{}{}", if generated { "_x" } else { "_n" }, element),
-        ast,
-      ),
-      ast,
-    )
-    .into(),
+  let name = Str::from_str_in(
+    &format!("{}{}", if generated { "_x" } else { "_n" }, element),
+    ast,
   );
-  combine_values(&mut arguments, values, context, once, false);
-
-  Statement::new_expression_statement(
-    SPAN,
-    Expression::new_call_expression(
+  let target = match template {
+    Some(template) if assigned => Expression::new_call_expression(
       SPAN,
-      Expression::new_identifier(
-        SPAN,
-        Str::from_str_in(context.options.helper("_setNodes"), ast),
-        ast,
-      ),
+      Expression::new_identifier(SPAN, Str::from_str_in(&format!("_t{template}"), ast), ast),
       None,
-      arguments,
+      ArenaVec::new_in(ast),
       false,
       ast,
     ),
-    ast,
-  )
-}
+    _ => Expression::new_identifier(SPAN, name, ast),
+  };
+  let call = gen_set_nodes_call(oper, context, target);
 
-pub fn gen_create_nodes<'a>(
-  oper: CreateNodesIRNode<'a>,
-  context: &'a CodegenContext<'a>,
-) -> Statement<'a> {
-  let ast = context.ast;
+  if !assigned {
+    return Statement::new_expression_statement(SPAN, call, ast);
+  }
 
-  let CreateNodesIRNode {
-    id, values, once, ..
-  } = oper;
-
-  let mut arguments = ArenaVec::new_in(ast);
-  combine_values(&mut arguments, values, context, once, false);
-
+  // The block is whatever the run resolved to, so the call declares it: the template's
+  // own node is the first argument, and what comes back replaces it when the run had
+  // nodes to place beside it.
+  if template.is_none() {
+    return Statement::new_expression_statement(SPAN, call, ast);
+  }
   Statement::VariableDeclaration(VariableDeclaration::boxed(
     SPAN,
     VariableDeclarationKind::Const,
@@ -169,22 +152,11 @@ pub fn gen_create_nodes<'a>(
         SPAN,
         BindingPattern::new_binding_identifier(
           SPAN,
-          Str::from_str_in(&format!("_n{id}"), ast),
+          Str::from_str_in(&format!("_n{element}"), ast),
           ast,
         ),
         None,
-        Some(Expression::new_call_expression(
-          SPAN,
-          Expression::new_identifier(
-            SPAN,
-            Str::from_str_in(context.options.helper("_createNodes"), ast),
-            ast,
-          ),
-          None,
-          arguments,
-          false,
-          ast,
-        )),
+        Some(call),
         false,
         ast,
       ),
@@ -193,6 +165,34 @@ pub fn gen_create_nodes<'a>(
     false,
     ast,
   ))
+}
+
+/// `setNodes(target, ...)`. The call hands back the block it produced, so a text run
+/// nothing has inserted yet can be declared by its result — see `gen_self`.
+fn gen_set_nodes_call<'a>(
+  oper: SetNodesIRNode<'a>,
+  context: &'a CodegenContext<'a>,
+  target: Expression<'a>,
+) -> Expression<'a> {
+  let ast = context.ast;
+  let SetNodesIRNode { values, once, .. } = oper;
+
+  let mut arguments = ArenaVec::new_in(ast);
+  arguments.push(target.into());
+  combine_values(&mut arguments, values, context, once, false);
+
+  Expression::new_call_expression(
+    SPAN,
+    Expression::new_identifier(
+      SPAN,
+      Str::from_str_in(context.options.helper("_setNodes"), ast),
+      ast,
+    ),
+    None,
+    arguments,
+    false,
+    ast,
+  )
 }
 
 fn combine_values<'a>(

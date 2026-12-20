@@ -88,6 +88,10 @@ h(div, null, 'hello')
 h(div, null, ['hello', () => world])
 ```
 
+::: warning
+如果需要支持水合，请用函数的形式渲染 children：`h('div', null, () => h('b', null, 'text'))`，而不是 `h('div', null, h('b', null, 'text'))`。
+:::
+
 ### 默认插槽
 
 默认插槽可以直接传入一个函数:

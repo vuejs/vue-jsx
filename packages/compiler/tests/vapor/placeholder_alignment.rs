@@ -20,8 +20,8 @@ fn child_nth_child_next_with_placeholder_alignment() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, createIf as _createIf, next as _next, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child, next as _next } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<div><div></div><!><div></div>", 1);
   (() => {
@@ -56,8 +56,8 @@ fn child_with_placeholder_alignment_when_prepend_exists_and_insert_anchor_needed
   .code;
 
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, nthChild as _nthChild, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child, nthChild as _nthChild } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div><!><div></div><!><span>", 1);
   (() => {
   	const _n3 = _t0();
@@ -90,8 +90,8 @@ fn multiple_prepends_affect_placeholder_alignment() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, next as _next, nthChild as _nthChild, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child, next as _next, nthChild as _nthChild } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div><!><!><div></div><!><span>", 1);
   (() => {
   	const _n4 = _t0();
@@ -124,8 +124,8 @@ fn set_insertion_state_scenarios_single_component_prepend() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div><!><span>A", 1);
   (() => {
   	const _n2 = _t0();
@@ -153,8 +153,8 @@ fn set_insertion_state_scenarios_multiple_consecutive_prepend() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, next as _next, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child, next as _next } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div><!><!><span>A", 1);
   (() => {
   	const _n3 = _t0();
@@ -185,8 +185,8 @@ fn set_insertion_state_scenarios_single_component_insert_in_middle() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, next as _next, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child, next as _next } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div><span>A</span><!><p>B", 1);
   (() => {
   	const _n2 = _t0();
@@ -215,8 +215,8 @@ fn set_insertion_state_scenarios_multiple_consecutive_insert_in_middle() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, next as _next, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child, next as _next } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div><span>A</span><!><!><p>B", 1);
   (() => {
   	const _n3 = _t0();
@@ -330,8 +330,8 @@ fn set_insertion_state_scenarios_mixed_scenarios_prepend_and_append() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div><!><span>A</span>", 1);
   (() => {
   	const _n3 = _t0();
@@ -363,8 +363,8 @@ fn set_insertion_state_scenarios_mixed_scenarios_prepend_and_insert_and_append()
   .code;
 
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, nthChild as _nthChild, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child, nthChild as _nthChild } from "/vue-jsx/vapor";
+  import { setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div><!><span>A</span><!><p>B</p>", 1);
   (() => {
   	const _n4 = _t0();
@@ -396,7 +396,8 @@ fn set_insertion_state_scenarios_v_if_prepend() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { child as _child, createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<div><!><span>A", 1);
   (() => {
@@ -428,7 +429,8 @@ fn set_insertion_state_scenarios_v_if_insert() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { child as _child, createIf as _createIf, next as _next, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { child as _child, next as _next } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<div><span>A</span><!><p>B", 1);
   (() => {
@@ -489,7 +491,8 @@ fn set_insertion_state_scenarios_v_for_prepend() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { child as _child, createFor as _createFor, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>");
   const _t1 = _template("<div><!><span>A", 1);
   (() => {
@@ -550,7 +553,8 @@ fn set_insertion_state_scenarios_key_prepend() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { child as _child, createKeyedFragment as _createKeyedFragment, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { createKeyedFragment as _createKeyedFragment, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<div><!><span>A", 1);
   (() => {
@@ -612,7 +616,8 @@ fn set_insertion_state_scenarios_key_in_middle() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { child as _child, createKeyedFragment as _createKeyedFragment, next as _next, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { child as _child, next as _next } from "/vue-jsx/vapor";
+  import { createKeyedFragment as _createKeyedFragment, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<div><span>A</span><!><span>B", 1);
   (() => {
@@ -643,7 +648,8 @@ fn set_insertion_state_scenarios_slot_prepend() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { child as _child, createSlot as _createSlot, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { createSlot as _createSlot, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div><!><span>A", 1);
   (() => {
   	const _n2 = _t0();
@@ -698,7 +704,8 @@ fn set_insertion_state_scenarios_v_if_with_v_else_should_share_same_placeholder_
   .code;
 
   assert_snapshot!(code, @r#"
-  import { child as _child, createIf as _createIf, next as _next, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { child as _child, next as _next } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>if", 2);
   const _t1 = _template("<div>else", 2);
   const _t2 = _template("<div><span>A</span><!><p>B", 1);
@@ -737,7 +744,8 @@ fn set_insertion_state_scenarios_v_if_with_v_else_if_and_v_else_should_share_sam
   .code;
 
   assert_snapshot!(code, @r#"
-  import { child as _child, createIf as _createIf, next as _next, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { child as _child, next as _next } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>if", 2);
   const _t1 = _template("<div>else-if", 2);
   const _t2 = _template("<div>else", 2);
@@ -777,7 +785,8 @@ fn set_insertion_state_scenarios_v_if_and_v_else_prepend() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { child as _child, createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { child as _child } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>if", 2);
   const _t1 = _template("<div>else", 2);
   const _t2 = _template("<div><!><span>A", 1);
@@ -888,8 +897,8 @@ fn set_insertion_state_scenarios_component_followed_by_v_if_v_else() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { child as _child, createIf as _createIf, next as _next, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createComponent as _createComponent, child as _child, next as _next } from "/vue-jsx/vapor";
+  import { createIf as _createIf, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>if", 2);
   const _t1 = _template("<div>else", 2);
   const _t2 = _template("<div><!><!><span>A", 1);
