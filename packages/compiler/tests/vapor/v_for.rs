@@ -77,14 +77,14 @@ fn key_only_binding_pattern2() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createFor as _createFor, createSelector as _createSelector, setClassName as _setClassName, template as _template } from "vue";
+  import { createFor as _createFor, createSelector as _createSelector, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<tr>");
   (() => {
   	const _selector0 = _createSelector(() => state.selected);
   	const _n0 = _createFor(() => rows, (_for_item0) => {
   		const _n2 = _t0();
   		_selector0(_for_item0.value.id, () => {
-  			_setClassName(_n2, _for_item0.value.id === state.selected ? 1 : 0, "danger");
+  			_setClass(_n2, _for_item0.value.id === state.selected ? "danger" : void 0, false, true);
   		});
   		return _n2;
   	}, (row) => row.id, 8);
@@ -143,14 +143,14 @@ fn selector_pattern2() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createFor as _createFor, createSelector as _createSelector, setClassName as _setClassName, template as _template } from "vue";
+  import { createFor as _createFor, createSelector as _createSelector, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<tr>");
   (() => {
   	const _selector0 = _createSelector(() => selected);
   	const _n0 = _createFor(() => rows, (_for_item0) => {
   		const _n2 = _t0();
   		_selector0(_for_item0.value.id, () => {
-  			_setClassName(_n2, selected === _for_item0.value.id ? 1 : 0, "danger");
+  			_setClass(_n2, selected === _for_item0.value.id ? "danger" : void 0, false, true);
   		});
   		return _n2;
   	}, (row) => row.id, 8);
@@ -176,12 +176,12 @@ fn selector_pattern3() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createFor as _createFor, renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { createFor as _createFor, renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<tr>");
   (() => {
   	const _n0 = _createFor(() => rows, (_for_item0) => {
   		const _n2 = _t0();
-  		_renderEffect(() => _setClassName(_n2, _for_item0.value.label === _for_item0.value.id ? 1 : 0, "danger"));
+  		_renderEffect(() => _setClass(_n2, _for_item0.value.label === _for_item0.value.id ? "danger" : void 0, false, true));
   		return _n2;
   	}, (row) => row.id, 8);
   	return _n0;
@@ -204,14 +204,14 @@ fn selector_pattern4() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createFor as _createFor, createSelector as _createSelector, setClassName as _setClassName, template as _template } from "vue";
+  import { createFor as _createFor, createSelector as _createSelector, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<tr>");
   (() => {
   	const _selector0 = _createSelector(() => selected);
   	const _n0 = _createFor(() => rows, (_for_item0) => {
   		const _n2 = _t0();
   		_selector0(_for_item0.value.id, () => {
-  			_setClassName(_n2, _for_item0.value.id === selected ? 1 : 0, "danger");
+  			_setClass(_n2, _for_item0.value.id === selected ? "danger" : void 0, false, true);
   		});
   		return _n2;
   	}, (row) => row.id, 8);
@@ -236,12 +236,12 @@ fn should_not_selector_pattern() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createFor as _createFor, renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { createFor as _createFor, renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<tr>");
   (() => {
   	const _n0 = _createFor(() => rows, (_for_item0) => {
   		const _n2 = _t0();
-  		_renderEffect(() => _setClassName(_n2, (_for_item0.value.id === selected ? danger : null) ? 1 : 0, "danger"));
+  		_renderEffect(() => _setClass(_n2, (_for_item0.value.id === selected ? danger : null) ? "danger" : void 0, false, true));
   		return _n2;
   	}, (row) => row.id, 8);
   	return _n0;
@@ -265,7 +265,7 @@ fn multiple_selector_patterns_on_one_v_for() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createFor as _createFor, createSelector as _createSelector, setClassName as _setClassName, setProp as _setProp, template as _template } from "vue";
+  import { createFor as _createFor, createSelector as _createSelector, setClass as _setClass, setProp as _setProp, template as _template } from "vue";
   const _t0 = _template("<tr>");
   (() => {
   	const _selector0_0 = _createSelector(() => selected);
@@ -273,7 +273,7 @@ fn multiple_selector_patterns_on_one_v_for() {
   	const _n0 = _createFor(() => rows, (_for_item0) => {
   		const _n2 = _t0();
   		_selector0_0(_for_item0.value.id, () => {
-  			_setClassName(_n2, selected === _for_item0.value.id ? 1 : 0, "a");
+  			_setClass(_n2, selected === _for_item0.value.id ? "a" : void 0, false, true);
   		});
   		_selector0_1(_for_item0.value.id, () => {
   			_setProp(_n2, "title", active === _for_item0.value.id ? "b" : "");
@@ -1369,4 +1369,46 @@ fn key_only_v_text_binding_uses_set_text_once() {
   	return _n0;
   })();
   "#);
+}
+
+#[test]
+fn single_class_toggle_in_a_list_uses_set_class() {
+  for src in [
+    "<li v-for={row in rows} key={row.id} class={{ active: row.id === selected }}></li>",
+    "<li v-for={row in rows} key={row.id} class={row.id === selected ? 'active' : ''}></li>",
+    "<li v-for={row in rows} key={row.id} class={row.id !== selected ? '' : 'active'}></li>",
+    "<li v-for={row in rows} key={row.id} class={{ active: row.active }}></li>",
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert!(code.contains("_setClass("), "{src}: {code}");
+    assert!(!code.contains("_setClassName("), "{src}: {code}");
+    assert!(code.contains("_template(\"<li>\")"), "{src}: {code}");
+    assert!(code.contains("void 0"), "{src}: {code}");
+  }
+
+  for src in [
+    "<li v-for={row in rows} key={row.id} class={row.cls}></li>",
+    "<li v-for={row in rows} key={row.id} class={{ [row.cls]: row.active }}></li>",
+    "<li v-for={row in rows} key={row.id} class={{ active: row.active, done: row.done }}></li>",
+    "<li v-for={row in rows} key={row.id} class={row.active ? 'yes' : 'no'}></li>",
+    "<li v-for={row in rows} key={row.id} class={{ active: row.active }} className={row.name}></li>",
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert!(!code.contains("void 0"), "{src}: {code}");
+    assert!(!code.contains(", false, true)"), "{src}: {code}");
+  }
 }

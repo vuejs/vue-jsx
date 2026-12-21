@@ -96,6 +96,7 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
     },
     tag,
     is_svg,
+    class_toggle,
     ..
   } = oper;
 
@@ -112,7 +113,7 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
   if key_value == "class"
     && !resolved_helper.is_svg
     && resolved_helper.name == "_setClass"
-    && let Some(class_name) = gen_set_class_name(element, &mut values, context)
+    && let Some(class_name) = gen_set_class_name(element, &mut values, context, class_toggle)
   {
     return class_name;
   }
@@ -153,13 +154,110 @@ struct ClassNameEntry<'a> {
 // is the largest safe flag set (1 << 30).
 const MAX_CLASS_NAME_ENTRIES: usize = 31;
 
+pub fn is_class_toggle(values: &[Expression]) -> bool {
+  if values.len() != 1 {
+    return false;
+  }
+  match &values[0] {
+    Expression::ObjectExpression(value) => {
+      let mut entries = 0;
+      for prop in &value.properties {
+        let ObjectPropertyKind::ObjectProperty(prop) = prop else {
+          return false;
+        };
+        if prop.key.is_computed() {
+          return false;
+        }
+        let Some(raw_class_name) = (match &prop.key {
+          PropertyKey::StaticIdentifier(key) => Some(key.name.as_str()),
+          PropertyKey::StaticStringLiteral(key) => Some(key.value.as_str().unwrap_or_default()),
+          _ => None,
+        }) else {
+          return false;
+        };
+        if normalize_class(Cow::Borrowed(raw_class_name)).is_empty() {
+          continue;
+        }
+        if matches!(&prop.value, Expression::BooleanLiteral(_)) {
+          return false;
+        }
+        entries += 1;
+        if entries > 1 {
+          return false;
+        }
+      }
+      entries == 1
+    }
+    Expression::ConditionalExpression(value) => {
+      let consequent = get_text_like_value(&value.consequent).map(normalize_class);
+      let alternate = get_text_like_value(&value.alternate).map(normalize_class);
+      let consequent_is_empty = consequent.as_ref().is_some_and(|c| c.is_empty());
+      let alternate_is_empty = alternate.as_ref().is_some_and(|a| a.is_empty());
+      (consequent.is_some() && alternate_is_empty) || (alternate.is_some() && consequent_is_empty)
+    }
+    _ => false,
+  }
+}
+
 fn gen_set_class_name<'a>(
   element: i32,
   values: &mut Vec<Expression<'a>>,
   context: &'a CodegenContext<'a>,
+  class_toggle: bool,
 ) -> Option<Statement<'a>> {
   let ast = context.ast;
-  let (prefix, suffix, entries) = resolve_class_name(values, context)?;
+  let (prefix, suffix, mut entries) = resolve_class_name(values, context)?;
+
+  if class_toggle && entries.len() == 1 && entries[0].condition.is_some() {
+    let entry = entries.remove(0);
+    let condition = entry.condition.unwrap();
+    let class_literal = Expression::new_string_literal(
+      SPAN,
+      Str::from_str_in(entry.class_name.as_ref(), ast),
+      None,
+      ast,
+    );
+    // `undefined` removes the class attribute when the toggle turns off, so the
+    // DOM matches vue-jsx's vdom where an empty class normalizes to null.
+    let no_class = Expression::new_identifier(SPAN, "void 0", ast);
+    let (consequent, alternate) = if entry.negate {
+      (no_class, class_literal)
+    } else {
+      (class_literal, no_class)
+    };
+    let value = Expression::new_conditional_expression(
+      SPAN,
+      gen_expression(condition, context, None, false),
+      consequent,
+      alternate,
+      ast,
+    );
+    return Some(Statement::new_expression_statement(
+      SPAN,
+      Expression::new_call_expression(
+        SPAN,
+        Expression::new_identifier(
+          SPAN,
+          Str::from_str_in(context.options.helper("_setClass"), ast),
+          ast,
+        ),
+        None,
+        ArenaVec::from_iter_in(
+          [
+            Expression::new_identifier(SPAN, Str::from_str_in(&format!("_n{}", element), ast), ast)
+              .into(),
+            value.into(),
+            Expression::new_boolean_literal(SPAN, false, ast).into(),
+            Expression::new_boolean_literal(SPAN, true, ast).into(),
+          ],
+          ast,
+        ),
+        false,
+        ast,
+      ),
+      ast,
+    ));
+  }
 
   let mut class_fragments: oxc_allocator::Vec<ArrayExpressionElement> = ArenaVec::new_in(ast);
   let entries_len = entries.len();

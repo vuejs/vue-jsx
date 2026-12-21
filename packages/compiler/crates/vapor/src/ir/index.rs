@@ -136,6 +136,7 @@ pub struct SetPropIRNode<'a> {
   pub prop: IRProp<'a>,
   pub tag: &'a str,
   pub is_svg: bool,
+  pub class_toggle: bool,
 }
 
 #[derive(Debug)]

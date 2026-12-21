@@ -11,6 +11,7 @@ use oxc_allocator::{CloneIn, GetAllocator, TakeIn};
 use oxc_span::{GetSpan, SPAN, Span};
 
 use crate::{
+  generate::prop::is_class_toggle,
   ir::{
     component::{IRProp, IRProps, IRPropsDynamicExpression, IRPropsStatic},
     index::{
@@ -249,6 +250,16 @@ pub(super) fn is_select_value_key(key: &Expression, modifier: Option<&str>) -> b
     && (modifier.is_none() || modifier == Some("."))
 }
 
+fn is_class_key(key: &Expression) -> bool {
+  matches!(
+    key,
+    Expression::StringLiteral(key) if {
+      let name = key.value.as_str().unwrap_or_default();
+      name.eq_ignore_ascii_case("class") || name.eq_ignore_ascii_case("classname")
+    }
+  )
+}
+
 pub(super) fn props_may_contain_select_value(props: &[IRProps]) -> bool {
   props.iter().any(|props| match props {
     Either3::A(props) => props
@@ -306,8 +317,18 @@ pub fn transform_native_element<'a>(
       let mut native_on_props = vec![];
       let mut has_effect = false;
       let mut has_value_dep = false;
+      let class_prop_count = props.iter().filter(|p| is_class_key(&p.key)).count();
       for prop in props {
         let values = &prop.values;
+        // A single class toggle in a list goes through setClass instead of
+        // setClassName: its cached value replaces the flag bits. Keep the
+        // initial write if another prop can also set the class.
+        let class_toggle = class_prop_count == 1
+          && prop.modifier.is_none()
+          && ns == 0
+          && *context.in_v_for.borrow() > 0
+          && matches!(&prop.key, Expression::StringLiteral(key) if key.value == "class")
+          && is_class_toggle(values);
         // like vdom, set value after the other props since it can depend on
         // them, e.g. min/max of a range input (#2325, #4024)
         let is_value_prop = tag == "input"
@@ -379,6 +400,7 @@ pub fn transform_native_element<'a>(
               element,
               tag,
               is_svg,
+              class_toggle,
             }),
             Some(Rc::clone(&get_effect_order)),
             Some(Rc::clone(&get_operation_index)),
