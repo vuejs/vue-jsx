@@ -19,7 +19,7 @@ catalog:
   hash-sum: ^2.0.0
   unplugin: ^3.7.0
   unplugin-utils: ^0.3.1
-  vue: 3.6.0-rc.18
+  vue: 3.6.0-rc.19
   vite-plus: 1.0.0
   vite: npm:@voidzero-dev/vite-plus-core@1.0.0
   vitest: 5.1.2
@@ -46,15 +46,15 @@ peerDependencyRules:
     vite: '*'
     vitest: '*'
 minimumReleaseAgeExclude:
-  - '@vue/compiler-core@3.6.0-rc.18'
-  - '@vue/compiler-dom@3.6.0-rc.18'
-  - '@vue/compiler-sfc@3.6.0-rc.18'
-  - '@vue/compiler-ssr@3.6.0-rc.18'
-  - '@vue/compiler-vapor@3.6.0-rc.18'
-  - '@vue/reactivity@3.6.0-rc.18'
-  - '@vue/runtime-core@3.6.0-rc.18'
-  - '@vue/runtime-dom@3.6.0-rc.18'
-  - '@vue/runtime-vapor@3.6.0-rc.18'
-  - '@vue/server-renderer@3.6.0-rc.18'
-  - '@vue/shared@3.6.0-rc.18'
-  - vue@3.6.0-rc.18
+  - '@vue/compiler-core@3.6.0-rc.19'
+  - '@vue/compiler-dom@3.6.0-rc.19'
+  - '@vue/compiler-sfc@3.6.0-rc.19'
+  - '@vue/compiler-ssr@3.6.0-rc.19'
+  - '@vue/compiler-vapor@3.6.0-rc.19'
+  - '@vue/reactivity@3.6.0-rc.19'
+  - '@vue/runtime-core@3.6.0-rc.19'
+  - '@vue/runtime-dom@3.6.0-rc.19'
+  - '@vue/runtime-vapor@3.6.0-rc.19'
+  - '@vue/server-renderer@3.6.0-rc.19'
+  - '@vue/shared@3.6.0-rc.19'
+  - vue@3.6.0-rc.19

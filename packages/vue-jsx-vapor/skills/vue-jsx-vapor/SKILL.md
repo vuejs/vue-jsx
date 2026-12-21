@@ -12,7 +12,7 @@ JSX syntax, different defaults. Docs: https://vuejsx.dev
 
 ```bash
 pnpm add vue-jsx-vapor
-pnpm add vue@3.6.0-rc.18   # Vapor needs Vue 3.6+
+pnpm add vue@3.6.0-rc.19   # Vapor needs Vue 3.6+
 ```
 
 ```ts

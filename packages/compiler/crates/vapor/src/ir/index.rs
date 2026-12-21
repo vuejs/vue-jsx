@@ -241,6 +241,9 @@ pub struct CreateComponentIRNode<'a> {
   // namespace of the surrounding template (0 = HTML, 1 = SVG, 2 = MathML),
   // used when the component falls back to a plain element at runtime
   pub ns: i32,
+  // TransitionGroup: the namespace of its wrapper element, with the static
+  // tag it was inferred from when it does not come from the position
+  pub wrapper_ns: Option<(i32, Option<&'a str>)>,
 
   pub parent: Option<i32>,
   pub anchor: Option<i32>,

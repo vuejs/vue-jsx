@@ -1,7 +1,7 @@
 {
   "name": "vue-jsx",
   "dependencies": {
-    "vue": "3.6.0-rc.18",
-    "vue-jsx": "3.3.0?deps=vue@3.6.0-rc.18"
+    "vue": "3.6.0-rc.19",
+    "vue-jsx": "3.3.0?deps=vue@3.6.0-rc.19"
   }
 }

@@ -303,3 +303,64 @@ fn child_of_a_transition_under_a_v_for_is_a_root_template() {
   assert!(code.contains(r#"const _t0 = _template("<p class=y>y", 1);"#));
   assert!(code.contains(r#"const _t1 = _template("<p class=n>n", 1);"#));
 }
+
+// vuejs/core#16613: the wrapper element of a TransitionGroup is created at
+// runtime, so the namespace the parser would give an element of its tag has to
+// ride on its props. A hint inferred from a static tag holds for that tag only.
+#[test]
+fn transition_group_takes_the_namespace_of_its_wrapper() {
+  let compile_group = |src: &str| {
+    transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code
+  };
+  let group = |tag: &str, attrs: &str| {
+    format!("<TransitionGroup {tag}{attrs}><i v-for={{i in l}} key={{i}}/></TransitionGroup>")
+  };
+  let hint = "_setTagNs(";
+
+  // from where the group sits
+  assert!(
+    compile_group(&format!("<svg>{}</svg>", group(r#"tag="g""#, "")))
+      .contains(r#"_setTagNs({ tag: "g" }, 1)"#)
+  );
+  assert!(
+    compile_group(&format!("<svg>{}</svg>", group(r#"tag="g""#, " v-if={ok}")))
+      .contains(r#"_setTagNs({ tag: "g" }, 1)"#)
+  );
+  assert!(
+    compile_group(&format!("<svg>{}</svg>", group("tag={t}", "")))
+      .contains("_setTagNs({ tag: () => t }, 1)")
+  );
+  assert!(
+    compile_group(&format!("<math>{}</math>", group(r#"tag="mrow""#, "")))
+      .contains(r#"_setTagNs({ tag: "mrow" }, 2)"#)
+  );
+  assert!(
+    !compile_group(&format!(
+      "<svg><foreignObject>{}</foreignObject></svg>",
+      group(r#"tag="div""#, "")
+    ))
+    .contains(hint)
+  );
+  // the hint rides on the props: none without props of its own
+  assert!(!compile_group(&format!("<svg>{}</svg>", group("", ""))).contains(hint));
+
+  // from a static tag, for that tag only
+  assert!(compile_group(&group(r#"tag="g""#, "")).contains(r#"_setTagNs({ tag: "g" }, 1, "g")"#));
+  assert!(
+    compile_group(&group(r#"tag="svg""#, "")).contains(r#"_setTagNs({ tag: "svg" }, 1, "svg")"#)
+  );
+  assert!(
+    compile_group(&group(r#"tag="mrow""#, "")).contains(r#"_setTagNs({ tag: "mrow" }, 2, "mrow")"#)
+  );
+  assert!(!compile_group(&group(r#"tag="ul""#, "")).contains(hint));
+  // an html tag as well as an svg one
+  assert!(!compile_group(&group(r#"tag="a""#, "")).contains(hint));
+  assert!(!compile_group(&group("tag={t}", "")).contains(hint));
+}

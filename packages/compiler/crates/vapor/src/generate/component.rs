@@ -53,6 +53,7 @@ pub fn gen_create_component<'a>(
     asset,
     use_create_element,
     ns,
+    wrapper_ns,
     ..
   } = operation;
 
@@ -88,7 +89,31 @@ pub fn gen_create_component<'a>(
     .into()
   };
 
-  let raw_props = gen_raw_props(props, context);
+  let mut raw_props = gen_raw_props(props, context);
+  // the hint rides on the props: a group with none of its own gets no hint
+  if let Some((ns, wrapper_tag)) = wrapper_ns
+    && let Some(props) = raw_props
+  {
+    let mut arguments = ArenaVec::from_value_in(props.into(), ast);
+    arguments.push(Expression::new_numeric_literal(SPAN, ns as f64, None, ast).into());
+    if let Some(wrapper_tag) = wrapper_tag {
+      arguments.push(
+        Expression::new_string_literal(SPAN, Str::from_str_in(wrapper_tag, ast), None, ast).into(),
+      );
+    }
+    raw_props = Some(Expression::new_call_expression(
+      SPAN,
+      Expression::new_identifier(
+        SPAN,
+        Str::from_str_in(context.options.helper("_setTagNs"), ast),
+        ast,
+      ),
+      None,
+      arguments,
+      false,
+      ast,
+    ));
+  }
   let _context_block = context_block as *mut BlockIRNode;
   let mut slot_declarations = Vec::new();
   let raw_slots = gen_raw_slots(

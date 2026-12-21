@@ -116,6 +116,38 @@ pub unsafe fn transform_element<'a>(
     parent_slots = Some(context_block.slots.drain(..).collect::<Vec<_>>());
   }
 
+  // The group creates its wrapper element at runtime: it takes the namespace
+  // the parser gives an element of that tag in its place. One the tag name
+  // decides holds for that tag only, and is the DOM's.
+  let is_transition_group = matches!(tag, "TransitionGroup" | "VaporTransitionGroup");
+  let wrapper_ns = if is_transition_group {
+    if ns != 0 {
+      Some((ns, None))
+    } else {
+      let wrapper_tag = node.opening_element.attributes.iter().find_map(|item| {
+        let JSXAttributeItem::Attribute(attr) = item else {
+          return None;
+        };
+        let JSXAttributeName::Identifier(name) = &attr.name else {
+          return None;
+        };
+        if name.name != "tag" {
+          return None;
+        }
+        let Some(JSXAttributeValue::StringLiteral(value)) = &attr.value else {
+          return None;
+        };
+        value.value.as_str()
+      });
+      wrapper_tag.and_then(|wrapper_tag| {
+        let ns = get_namespace(wrapper_tag, None, ns, false);
+        (ns != 0).then_some((ns, Some(wrapper_tag)))
+      })
+    }
+  } else {
+    None
+  };
+
   let context_block_ptr = context_block as *mut BlockIRNode;
   let has_v_show = directives.v_show.is_some();
   let props_result = build_props(
@@ -151,6 +183,7 @@ pub unsafe fn transform_element<'a>(
         root,
         use_create_element,
         ns,
+        wrapper_ns,
         context,
         context_block,
         Rc::clone(&get_operation_index),
@@ -537,6 +570,7 @@ pub fn transform_component_element<'a>(
   root: i32,
   use_create_element: bool,
   ns: i32,
+  wrapper_ns: Option<(i32, Option<&'a str>)>,
   context: &'a TransformContext<'a>,
   context_block: &mut BlockIRNode<'a>,
   get_operation_index: GetIndex<'a>,
@@ -587,6 +621,7 @@ pub fn transform_component_element<'a>(
       once: *context.in_v_once.borrow(),
       use_create_element,
       ns,
+      wrapper_ns,
       parent: None,
       anchor: None,
       append_index: None,
