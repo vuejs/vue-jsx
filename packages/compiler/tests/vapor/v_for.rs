@@ -1340,3 +1340,33 @@ fn v_for_rest_under_a_default_excludes_the_sibling_keys() {
   );
   assert!(code.contains(r#", ["c"])"#), "{code}");
 }
+
+#[test]
+fn key_only_v_text_binding_uses_set_text_once() {
+  let code = transform(
+    "<tr
+      v-for={row in rows}
+      key={row.id}
+      v-text={row.id}
+    ></tr>",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { child as _child } from "/vue-jsx/vapor";
+  import { createFor as _createFor, setTextOnce as _setTextOnce, template as _template, toDisplayString as _toDisplayString } from "vue";
+  const _t0 = _template("<tr> ");
+  (() => {
+  	const _n0 = _createFor(() => rows, (_for_item0) => {
+  		const _n2 = _t0();
+  		const _x2 = _child(_n2, true);
+  		_setTextOnce(_x2, _toDisplayString(_for_item0.value.id));
+  		return _n2;
+  	}, (row) => row.id, 8);
+  	return _n0;
+  })();
+  "#);
+}

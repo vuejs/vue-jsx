@@ -20,6 +20,7 @@ use oxc_span::{GetSpan, SPAN, Span};
 use crate::{
   generate::{
     CodegenContext, block::gen_block_content, expression::gen_expression, operation::gen_operation,
+    text::gen_set_text,
   },
   ir::index::{BlockIRNode, ForIRNode, IRDynamicInfo, IREffect, OperationNode},
 };
@@ -295,7 +296,14 @@ pub fn gen_for<'a>(
                 for effect in key_only_binding_patterns {
                   for oper in effect.operations {
                     let _context_block = context_block as *mut BlockIRNode;
-                    gen_operation(statements, oper, context, unsafe { &mut *_context_block })
+                    match oper {
+                      OperationNode::SetText(oper) => {
+                        statements.push(gen_set_text(oper, context, true))
+                      }
+                      oper => {
+                        gen_operation(statements, oper, context, unsafe { &mut *_context_block })
+                      }
+                    }
                   }
                 }
               })),

@@ -14,7 +14,11 @@ use crate::ir::index::SetNodesIRNode;
 use crate::ir::index::SetTextIRNode;
 use common::check::is_constant_node;
 
-pub fn gen_set_text<'a>(oper: SetTextIRNode<'a>, context: &'a CodegenContext<'a>) -> Statement<'a> {
+pub fn gen_set_text<'a>(
+  oper: SetTextIRNode<'a>,
+  context: &'a CodegenContext<'a>,
+  once: bool,
+) -> Statement<'a> {
   let ast = context.ast;
   let SetTextIRNode {
     element,
@@ -41,7 +45,12 @@ pub fn gen_set_text<'a>(oper: SetTextIRNode<'a>, context: &'a CodegenContext<'a>
       SPAN,
       Expression::new_identifier(
         SPAN,
-        Str::from_str_in(context.options.helper("_setText"), ast),
+        Str::from_str_in(
+          context
+            .options
+            .helper(if once { "_setTextOnce" } else { "_setText" }),
+          ast,
+        ),
         ast,
       ),
       None,

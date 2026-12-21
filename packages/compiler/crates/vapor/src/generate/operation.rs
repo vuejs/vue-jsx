@@ -125,7 +125,7 @@ pub fn gen_operation<'a>(
   match oper {
     OperationNode::If(oper) => statements.push(gen_if(oper, context, context_block, false)),
     OperationNode::For(oper) => gen_for(statements, oper, context, context_block),
-    OperationNode::SetText(oper) => statements.push(gen_set_text(oper, context)),
+    OperationNode::SetText(oper) => statements.push(gen_set_text(oper, context, false)),
     OperationNode::SetProp(oper) => statements.push(gen_set_prop(oper, context)),
     OperationNode::SetDynamicProps(oper) => statements.push(gen_dynamic_props(oper, context)),
     OperationNode::SetDynamicEvents(oper) => statements.push(gen_set_dynamic_events(oper, context)),
