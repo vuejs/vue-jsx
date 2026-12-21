@@ -201,6 +201,7 @@ pub struct SetTemplateRefIRNode<'a> {
   pub element: i32,
   pub value: Expression<'a>,
   pub ref_for: bool,
+  pub effect: bool,
 }
 
 #[derive(Debug)]
@@ -258,6 +259,7 @@ pub struct CreateComponentIRNode<'a> {
 pub struct SlotOutletIRNode<'a> {
   pub id: i32,
   pub name: Expression<'a>,
+  pub has_ref: bool,
   pub props: Vec<IRProps<'a>>,
   pub fallback: Option<BlockIRNode<'a>>,
   pub flags: i32,

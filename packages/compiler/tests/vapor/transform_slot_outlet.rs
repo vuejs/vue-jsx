@@ -569,3 +569,79 @@ fn merges_a_slot_listener_with_a_v_on_object() {
     "{code}"
   );
 }
+
+#[test]
+fn slot_outlet_with_explicit_ref_uses_create_ref_slot() {
+  let code = transform(
+    "<slot ref=\"outlet\" />",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("createRefSlot as _createRefSlot"), "{code}");
+  assert!(code.contains("const _n0 = _createRefSlot()"), "{code}");
+  assert!(
+    code.contains("_setStaticTemplateRef(_n0, \"outlet\")"),
+    "{code}"
+  );
+  assert!(!code.contains("_createSlot("), "{code}");
+}
+
+#[test]
+fn slot_outlet_with_dynamic_name_and_ref_uses_create_ref_slot() {
+  let code = transform(
+    "<slot name={name} ref={capture} />",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains("const _n0 = _createRefSlot(() => name)"),
+    "{code}"
+  );
+  assert!(code.contains("_setTemplateRef(_n0, capture)"), "{code}");
+  assert!(!code.contains("_createSlot("), "{code}");
+}
+
+#[test]
+fn slot_outlet_with_fallback_keeps_its_ref() {
+  let code = transform(
+    "<slot ref=\"outlet\"><button /></slot>",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains("const _n0 = _createRefSlot(\"default\", null, () => {"),
+    "{code}"
+  );
+  assert!(
+    code.contains("_setStaticTemplateRef(_n0, \"outlet\")"),
+    "{code}"
+  );
+}
+
+#[test]
+fn slot_outlet_without_ref_keeps_create_slot() {
+  let code = transform(
+    "<div><slot /><input ref=\"input\" /></div>",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("createSlot as _createSlot"), "{code}");
+  assert!(code.contains("_createSlot()"), "{code}");
+  assert!(
+    code.contains("_setStaticTemplateRef(_n1, \"input\")"),
+    "{code}"
+  );
+  assert!(!code.contains("_createRefSlot"), "{code}");
+}

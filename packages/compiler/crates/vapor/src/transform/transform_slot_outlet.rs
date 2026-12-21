@@ -74,7 +74,9 @@ pub unsafe fn transform_slot_outlet<'a>(
             prop.normalize = Some(normalize);
           }
         }
-        ir_props = vec![Either3::A(props)];
+        if !props.is_empty() {
+          ir_props = vec![Either3::A(props)];
+        }
       }
     }
 
@@ -108,6 +110,7 @@ pub unsafe fn transform_slot_outlet<'a>(
         None,
         context.ast,
       )),
+      has_ref: false,
       props: ir_props,
       fallback,
       flags,

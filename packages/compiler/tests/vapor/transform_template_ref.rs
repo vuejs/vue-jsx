@@ -12,12 +12,11 @@ fn static_ref() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createTemplateRefSetter as _createTemplateRefSetter, template as _template } from "vue";
+  import { setStaticTemplateRef as _setStaticTemplateRef, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
-  	const _setTemplateRef = _createTemplateRefSetter();
   	const _n0 = _t0();
-  	_setTemplateRef(_n0, "foo");
+  	_setStaticTemplateRef(_n0, "foo");
   	return _n0;
   })();
   "#);
@@ -244,4 +243,39 @@ fn ref_template_with_v_for() {
   	return _n0;
   })();
   "#);
+}
+
+#[test]
+fn static_ref_in_v_for_uses_the_shared_setter() {
+  let code = transform(
+    "<div ref=\"foo\" v-for={item in [1,2,3]} />",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("_createTemplateRefSetter"), "{code}");
+  assert!(
+    code.contains("_setTemplateRef(_n2, \"foo\", true)"),
+    "{code}"
+  );
+  assert!(!code.contains("_setStaticTemplateRef"), "{code}");
+}
+
+#[test]
+fn static_ref_in_v_if_uses_the_stateless_helper() {
+  let code = transform(
+    "<div ref=\"foo\" v-if={ok} />",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains("_setStaticTemplateRef(_n2, \"foo\")"),
+    "{code}"
+  );
+  assert!(!code.contains("_createTemplateRefSetter"), "{code}");
 }

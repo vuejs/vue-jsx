@@ -25,6 +25,7 @@ pub fn gen_slot_outlet<'a>(
   let SlotOutletIRNode {
     id,
     name,
+    has_ref,
     fallback,
     props,
     flags,
@@ -47,7 +48,14 @@ pub fn gen_slot_outlet<'a>(
           SPAN,
           Expression::new_identifier(
             SPAN,
-            Str::from_str_in(context.options.helper("_createSlot"), ast),
+            Str::from_str_in(
+              context.options.helper(if has_ref {
+                "_createRefSlot"
+              } else {
+                "_createSlot"
+              }),
+              ast,
+            ),
             ast,
           ),
           None,

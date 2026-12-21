@@ -17,13 +17,39 @@ pub fn gen_set_template_ref<'a>(
     element,
     value,
     ref_for,
+    effect,
     ..
   } = oper;
 
+  let element_ident =
+    Expression::new_identifier(SPAN, Str::from_str_in(&format!("_n{element}"), ast), ast);
+
+  // A static ref outside v-for never changes: lower it to the stateless helper
+  // and skip the shared setter entirely.
+  if !effect && !ref_for && matches!(&value, Expression::StringLiteral(_)) {
+    let mut arguments = ArenaVec::new_in(ast);
+    arguments.push(element_ident.into());
+    arguments.push(gen_expression(value, context, None, false).into());
+    return Statement::new_expression_statement(
+      SPAN,
+      Expression::new_call_expression(
+        SPAN,
+        Expression::new_identifier(
+          SPAN,
+          Str::from_str_in(context.options.helper("_setStaticTemplateRef"), ast),
+          ast,
+        ),
+        None,
+        arguments,
+        false,
+        ast,
+      ),
+      ast,
+    );
+  }
+
   let mut arguments = ArenaVec::new_in(ast);
-  arguments.push(
-    Expression::new_identifier(SPAN, Str::from_str_in(&format!("_n{element}"), ast), ast).into(),
-  );
+  arguments.push(element_ident.into());
   arguments.push(gen_expression(value, context, None, false).into());
 
   if ref_for {
