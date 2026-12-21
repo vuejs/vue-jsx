@@ -201,6 +201,7 @@ pub unsafe fn transform_children<'a>(
       context.template_close_tags.borrow_mut().clear();
       *context.template_close_blocks.borrow_mut() = false;
       *context.template_scope.borrow_mut() = 0;
+      *context.is_on_rightmost_path.borrow_mut() = true;
     }
     context.transform_node(
       Some(unsafe { &mut *_context_block }),

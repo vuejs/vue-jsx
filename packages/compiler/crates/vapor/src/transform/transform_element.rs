@@ -533,9 +533,10 @@ fn can_omit_end_tag<'a>(
   parent_node: &JSXChild<'a>,
   context: &TransformContext<'a>,
 ) -> bool {
-  // Root-level elements generate dedicated templates
-  // so closing tags can be omitted
-  if context.is_single_root(parent_node) {
+  // Elements that start a template of their own (roots, block roots, children
+  // of fragments / `<template>` / components / createElement, or elements split
+  // out by `keeps_in_template`) can always omit their closing tag
+  if *context.template_scope.borrow() & open_scope::SHARED == 0 {
     return true;
   }
 

@@ -735,7 +735,7 @@ fn text_run_among_static_children_of_a_component_keeps_source_order() {
   assert_snapshot!(code, @r#"
   import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
   import { template as _template } from "vue";
-  const _t0 = _template("<b>x</b>", 2);
+  const _t0 = _template("<b>x", 2);
   const _t1 = _template(" ");
   const _t2 = _template("<i>y", 2);
   (() => {

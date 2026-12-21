@@ -890,7 +890,7 @@ fn static_root_sibling_keeps_slot_content_stable() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   import { createIf as _createIf, template as _template } from "vue";
-  const _t0 = _template("<span></span>", 2);
+  const _t0 = _template("<span>", 2);
   const _t1 = _template("<div>", 2);
   (() => {
   	const _n4 = _createComponent(Comp, null, () => {

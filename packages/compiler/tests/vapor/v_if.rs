@@ -98,7 +98,7 @@ fn marks_pure_static_multi_root_branch_as_no_scope() {
   .code;
   assert_snapshot!(code, @r#"
   import { createIf as _createIf, template as _template } from "vue";
-  const _t0 = _template("<div>one</div>", 2);
+  const _t0 = _template("<div>one", 2);
   const _t1 = _template("<p>two", 2);
   (() => {
   	const _n0 = _createIf(() => ok, () => {
@@ -213,7 +213,7 @@ fn template() {
   assert_snapshot!(code, @r#"
   import { child as _child } from "/vue-jsx/vapor";
   import { createIf as _createIf, renderEffect as _renderEffect, setText as _setText, template as _template, toDisplayString as _toDisplayString } from "vue";
-  const _t0 = _template("<div></div>", 2);
+  const _t0 = _template("<div>", 2);
   const _t1 = _template("hello", 2);
   const _t2 = _template("<p> ");
   (() => {
@@ -352,7 +352,7 @@ fn template_v_if_with_multiple_element() {
   .code;
   assert_snapshot!(code, @r#"
   import { createIf as _createIf, template as _template } from "vue";
-  const _t0 = _template("<div>hi</div>", 2);
+  const _t0 = _template("<div>hi", 2);
   const _t1 = _template("<div>ho", 2);
   (() => {
   	const _n0 = _createIf(() => foo, () => {
@@ -806,7 +806,7 @@ fn template_v_if_with_normal_v_else() {
   .code;
   assert_snapshot!(code, @r#"
   import { createIf as _createIf, template as _template } from "vue";
-  const _t0 = _template("<div>hi</div>", 2);
+  const _t0 = _template("<div>hi", 2);
   const _t1 = _template("<div>ho", 2);
   const _t2 = _template("<div>", 2);
   (() => {

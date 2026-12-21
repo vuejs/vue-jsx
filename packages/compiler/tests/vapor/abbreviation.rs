@@ -1421,12 +1421,12 @@ fn void_parent_holds_no_children() {
     ),
     (
       "<div><input><b>x</b></input><i>s</i></div>",
-      vec!["<b>x</b>", "<div><input><i>s"],
+      vec!["<b>x", "<div><input><i>s"],
     ),
     // a void root holds its children the same way, in order
     (
       "<hr><main>v</main><i>s</i></hr>",
-      vec!["<main>v</main>", "<i>s", "<hr>"],
+      vec!["<main>v", "<i>s", "<hr>"],
     ),
     // the placeholder of the child's own template still receives its text
     (
@@ -1551,5 +1551,72 @@ fn text_in_a_table_part() {
       "`{source}` should compile to a template starting with {template:?}, got:\n{code}"
     );
     assert_eq!(code.contains("_setNodes("), sets_text, "{source}\n{code}");
+  }
+}
+
+// Elements that start a template of their own (roots, block roots, children
+// of fragments / `<template>` / components / createElement, or elements split
+// out by `keeps_in_template`) can always omit their closing tag.
+#[test]
+fn standalone_templates_under_transparent_wrappers_slots_and_blocks() {
+  for (src, templates) in [
+    // named slot and default slot siblings each start their own template
+    (
+      r#"<AppShell><template v-slot:header><h1>title</h1><button>toggle</button></template><form><input/><button>add</button></form><select></select></AppShell>"#,
+      vec![
+        "<h1>title",
+        "<button>toggle",
+        "<form><input><button>add",
+        "<select>",
+      ],
+    ),
+    // multi-child <template v-if> / <template v-else> branches
+    (
+      r#"<div><template v-if={ok}><span>a</span></template><template v-else><label>b</label><button>c</button></template></div>"#,
+      vec!["<span>a", "<label>b", "<button>c", "<div>"],
+    ),
+    // v-if / v-for block inside a non-rightmost parent resets template close state
+    (
+      r#"<div><div><div v-if={ok}><div>x</div><button>go</button></div><p>after</p></div><span>tail</span></div>"#,
+      vec![
+        "<div><div>x</div><button>go",
+        "<div><div><!><p>after</div><span>tail",
+      ],
+    ),
+    (
+      r#"<div><form><div v-for={item in items}><form><input/></form></div><p>after</p></form><span>tail</span></div>"#,
+      vec![
+        "<div><form><input>",
+        "<div><form><!><p>after</p></form><span>tail",
+      ],
+    ),
+    // invalid nesting split-out element starts its own rightmost path
+    (
+      r#"<div><p><div><b>a</b></div></p><span>after</span></div>"#,
+      vec!["<div><b>a", "<div><p></p><span>after"],
+    ),
+    // vue-jsx keeps a plain `<template>` element in its parent's template
+    // string rather than creating it with createElement, so its children share
+    // that template; only the last child omits its end tag
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert_eq!(
+      code.matches("_template(").count(),
+      templates.len(),
+      "{src}\n{code}"
+    );
+    for template in templates {
+      assert!(
+        code.contains(&format!("_template({template:?}")),
+        "`{src}` should compile a template starting with {template:?}, got:\n{code}"
+      );
+    }
   }
 }

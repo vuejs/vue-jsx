@@ -635,7 +635,7 @@ fn v_for_single_node_flag_is_not_set_for_fragment_item_blocks() {
   assert_snapshot!(code, @r#"
   import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
   import { createFor as _createFor, template as _template } from "vue";
-  const _t0 = _template("<div> </div>");
+  const _t0 = _template("<div> ");
   const _t1 = _template("<span> ");
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {

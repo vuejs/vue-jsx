@@ -395,12 +395,11 @@ fn slot_roots_with_key() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   import { setBlockKey as _setBlockKey, template as _template } from "vue";
-  const _t0 = _template("<div></div>");
-  const _t1 = _template("<div>");
+  const _t0 = _template("<div>");
   (() => {
   	const _n2 = _createComponent(Foo, null, () => {
   		const _n0 = _t0();
-  		const _n1 = _t1();
+  		const _n1 = _t0();
   		_setBlockKey(_n0, "a");
   		_setBlockKey(_n1, "b");
   		return [_n0, _n1];
