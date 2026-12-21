@@ -1304,9 +1304,9 @@ fn custom_element_number_literals() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createPlainElement as _createPlainElement } from "vue";
+  import { createCustomElement as _createCustomElement } from "vue";
   (() => {
-  	const _n0 = _createPlainElement("number-probe", {
+  	const _n0 = _createCustomElement("number-probe", {
   		count: 0,
   		ratio: 1.5,
   		bigint: 1n,

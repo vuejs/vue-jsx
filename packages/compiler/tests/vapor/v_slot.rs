@@ -1760,10 +1760,10 @@ fn slot_with_custom_element_is_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createPlainElement as _createPlainElement } from "vue";
+  import { createCustomElement as _createCustomElement } from "vue";
   (() => {
   	const _n2 = _createComponent(Comp, null, () => {
-  		const _n0 = _createPlainElement("my-element");
+  		const _n0 = _createCustomElement("my-element");
   		return _n0;
   	}, true);
   	return _n2;
@@ -1825,14 +1825,14 @@ fn slot_with_custom_element_inside_v_if_is_non_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, createPlainElement as _createPlainElement, markNonStableSlot as _markNonStableSlot, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createCustomElement as _createCustomElement, createIf as _createIf, markNonStableSlot as _markNonStableSlot, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>");
   (() => {
   	const _n5 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createIf(() => show, () => {
   			const _n3 = _t0();
   			_setInsertionState(_n3);
-  			const _n2 = _createPlainElement("my-element");
+  			const _n2 = _createCustomElement("my-element");
   			return _n3;
   		}, null, 129);
   		return _n0;

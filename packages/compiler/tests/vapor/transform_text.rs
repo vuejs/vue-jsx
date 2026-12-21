@@ -762,10 +762,10 @@ fn leading_lt_in_component_and_custom_element_text_is_materialized() {
   .code;
   assert_snapshot!(code, @r#"
   import { setNodes as _setNodes } from "/vue-jsx/vapor";
-  import { createPlainElement as _createPlainElement, template as _template } from "vue";
+  import { createCustomElement as _createCustomElement, template as _template } from "vue";
   const _t0 = _template(" ");
   (() => {
-  	const _n1 = _createPlainElement("my-el", null, () => {
+  	const _n1 = _createCustomElement("my-el", null, () => {
   		const _n0 = _setNodes(_t0(), "<b>x</b>");
   		return _n0;
   	}, true);

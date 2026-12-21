@@ -569,9 +569,9 @@ fn static_style_on_custom_element_stays_a_string() {
   .code;
   assert!(code.contains(r#"style: "width: 200px; color: red""#));
   assert_snapshot!(code, @r#"
-  import { createPlainElement as _createPlainElement } from "vue";
+  import { createCustomElement as _createCustomElement } from "vue";
   (() => {
-  	const _n0 = _createPlainElement("my-el", { style: "width: 200px; color: red" }, null, true);
+  	const _n0 = _createCustomElement("my-el", { style: "width: 200px; color: red" }, null, true);
   	return _n0;
   })();
   "#);
@@ -879,9 +879,9 @@ fn props_decode_entities_to_js_values() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createPlainElement as _createPlainElement } from "vue";
+  import { createCustomElement as _createCustomElement } from "vue";
   (() => {
-  	const _n0 = _createPlainElement("my-el", { title: "a&b" }, null, true);
+  	const _n0 = _createCustomElement("my-el", { title: "a&b" }, null, true);
   	return _n0;
   })();
   "#);
@@ -1209,9 +1209,9 @@ fn custom_element() {
   .code;
   assert_snapshot!(code, @r#"
   import { normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
-  import { createDynamicSlots as _createDynamicSlots, createPlainElement as _createPlainElement } from "vue";
+  import { createCustomElement as _createCustomElement, createDynamicSlots as _createDynamicSlots } from "vue";
   (() => {
-  	const _n0 = _createPlainElement("my-custom-element", null, { $: _createDynamicSlots([() => _normalizeVaporSlots(foo)]) }, true);
+  	const _n0 = _createCustomElement("my-custom-element", null, { $: _createDynamicSlots([() => _normalizeVaporSlots(foo)]) }, true);
   	return _n0;
   })();
   "#)
@@ -1230,13 +1230,13 @@ fn nested_custom_element_with_dynamic_child() {
 
   assert_snapshot!(code, @r#"
   import { setNodes as _setNodes, child as _child } from "/vue-jsx/vapor";
-  import { createPlainElement as _createPlainElement, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createCustomElement as _createCustomElement, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<span> ");
   const _t1 = _template("<div>", 1);
   (() => {
   	const _n2 = _t1();
   	_setInsertionState(_n2);
-  	const _n1 = _createPlainElement("my-custom-element", null, () => {
+  	const _n1 = _createCustomElement("my-custom-element", null, () => {
   		const _n0 = _t0();
   		const _x0 = _child(_n0, true);
   		_setNodes(_x0, () => msg);
@@ -1246,7 +1246,7 @@ fn nested_custom_element_with_dynamic_child() {
   })();
   "#);
 
-  assert!(code.contains("_createPlainElement(\"my-custom-element\""));
+  assert!(code.contains("_createCustomElement(\"my-custom-element\""));
   assert!(code.contains("_setInsertionState("));
   assert!(code.contains("_setNodes("));
   assert!(!code.contains("_nthChild("));
@@ -1263,9 +1263,9 @@ fn custom_element_with_v_model() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createPlainElement as _createPlainElement } from "vue";
+  import { createCustomElement as _createCustomElement } from "vue";
   (() => {
-  	const _n0 = _createPlainElement("my-custom-element", {
+  	const _n0 = _createCustomElement("my-custom-element", {
   		modelValue: () => foo,
   		"onUpdate:modelValue": () => (_value) => foo = _value
   	}, null, true);
@@ -1285,9 +1285,9 @@ fn custom_element_with_v_on() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createPlainElement as _createPlainElement } from "vue";
+  import { createCustomElement as _createCustomElement } from "vue";
   (() => {
-  	const _n0 = _createPlainElement("my-custom-element", { onFoo: () => foo }, null, true);
+  	const _n0 = _createCustomElement("my-custom-element", { onFoo: () => foo }, null, true);
   	return _n0;
   })();
   "#)
@@ -1304,9 +1304,9 @@ fn custom_element_with_v_html() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createPlainElement as _createPlainElement, renderEffect as _renderEffect, setHtml as _setHtml } from "vue";
+  import { createCustomElement as _createCustomElement, renderEffect as _renderEffect, setHtml as _setHtml } from "vue";
   (() => {
-  	const _n0 = _createPlainElement("my-custom-element", null, null, true);
+  	const _n0 = _createCustomElement("my-custom-element", null, null, true);
   	_renderEffect(() => _setHtml(_n0, foo));
   	return _n0;
   })();
@@ -1325,9 +1325,9 @@ fn custom_element_with_v_text() {
   .code;
   assert_snapshot!(code, @r#"
   import { child as _child } from "/vue-jsx/vapor";
-  import { createPlainElement as _createPlainElement, renderEffect as _renderEffect, setText as _setText, toDisplayString as _toDisplayString } from "vue";
+  import { createCustomElement as _createCustomElement, renderEffect as _renderEffect, setText as _setText, toDisplayString as _toDisplayString } from "vue";
   (() => {
-  	const _n0 = _createPlainElement("my-custom-element", null, null, true);
+  	const _n0 = _createCustomElement("my-custom-element", null, null, true);
   	const _x0 = _child(_n0, true);
   	_renderEffect(() => _setText(_x0, _toDisplayString(foo)));
   	return _n0;
@@ -1450,11 +1450,11 @@ fn is_not_component() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createPlainElement as _createPlainElement, template as _template } from "vue";
+  import { createCustomElement as _createCustomElement, template as _template } from "vue";
   const _t0 = _template("<foo>", 2);
   const _t1 = _template("<foo:bar>", 2);
   (() => {
-  	const _n0 = _createPlainElement("foo-bar");
+  	const _n0 = _createCustomElement("foo-bar");
   	const _n1 = _t0();
   	const _n2 = _t1();
   	return [
@@ -1593,12 +1593,12 @@ fn custom_element_in_svg_get_namespace() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createPlainElement as _createPlainElement, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createCustomElement as _createCustomElement, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<svg>", 1, 1);
   (() => {
   	const _n1 = _t0();
   	_setInsertionState(_n1);
-  	const _n0 = _createPlainElement("custom-el", null, null, null, null, 1);
+  	const _n0 = _createCustomElement("custom-el", null, null, null, null, 1);
   	return _n1;
   })();
   "#)
@@ -1717,12 +1717,12 @@ fn component_in_html_annotation_xml_falls_back_to_html_namespace() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createPlainElement as _createPlainElement, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createCustomElement as _createCustomElement, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<math>", 1, 2);
   (() => {
   	const _n2 = _t0();
   	_setInsertionState(_n2);
-  	const _n1 = _createPlainElement("annotation-xml", { encoding: "text/html" }, () => {
+  	const _n1 = _createCustomElement("annotation-xml", { encoding: "text/html" }, () => {
   		const _n0 = _createComponent(Comp);
   		return _n0;
   	}, null, null, 2);

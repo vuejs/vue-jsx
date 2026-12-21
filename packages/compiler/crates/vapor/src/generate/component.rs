@@ -52,6 +52,7 @@ pub fn gen_create_component<'a>(
     id,
     asset,
     use_create_element,
+    custom_element,
     ns,
     wrapper_ns,
     ..
@@ -193,7 +194,11 @@ pub fn gen_create_component<'a>(
             SPAN,
             Str::from_str_in(
               context.options.helper(if use_create_element {
-                "_createPlainElement"
+                if custom_element {
+                  "_createCustomElement"
+                } else {
+                  "_createPlainElement"
+                }
               } else {
                 "_createComponent"
               }),

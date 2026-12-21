@@ -87,6 +87,7 @@ pub unsafe fn transform_element<'a>(
   // treat custom elements as components because the template helper cannot
   // resolve them properly; they require creation via createElement
   let use_create_element = directives.use_create_element;
+  let custom_element = use_create_element && directives.is_custom_element;
   let is_component = directives.is_component;
 
   // Resolve this element's namespace (0 = HTML, 1 = SVG, 2 = MathML) from the
@@ -183,6 +184,7 @@ pub unsafe fn transform_element<'a>(
         static_key,
         root,
         use_create_element,
+        custom_element,
         ns,
         wrapper_ns,
         context,
@@ -591,6 +593,7 @@ pub fn transform_component_element<'a>(
   // 1 = the single root of a component template, 2 = `VaporSingleRoot::SLOT`
   root: i32,
   use_create_element: bool,
+  custom_element: bool,
   ns: i32,
   wrapper_ns: Option<(i32, Option<&'a str>)>,
   context: &'a TransformContext<'a>,
@@ -642,6 +645,7 @@ pub fn transform_component_element<'a>(
       slots: mem::take(&mut context_block.slots),
       once: *context.in_v_once.borrow(),
       use_create_element,
+      custom_element,
       ns,
       wrapper_ns,
       parent: None,
