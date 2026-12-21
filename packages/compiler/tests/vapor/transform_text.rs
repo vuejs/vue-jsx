@@ -188,10 +188,7 @@ fn should_not_escape_quotes_in_template_v_if_text() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("Howdy y'all", 2);
   (() => {
-  	const _n0 = _createIf(() => "ok", () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 50);
+  	const _n0 = _createIf(() => "ok", _t0, null, 50);
   	return _n0;
   })();
   "#);
@@ -213,10 +210,7 @@ fn should_not_escape_quotes_in_component_slot_text() {
   import { template as _template } from "vue";
   const _t0 = _template("Howdy y'all", 2);
   (() => {
-  	const _n1 = _createComponent(Comp, null, () => {
-  		const _n0 = _t0();
-  		return _n0;
-  	}, true);
+  	const _n1 = _createComponent(Comp, null, _t0, true);
   	return _n1;
   })();
   "#);
@@ -264,10 +258,7 @@ fn conditional_expression() {
   		const _x2 = _child(_n2, true);
   		_setNodes(_x2, () => msg);
   		return _n2;
-  	}, () => _createIf(() => fail, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, () => {
+  	}, () => _createIf(() => fail, _t1, () => {
   		const _n6 = _setNodes(_t2(), null);
   		return _n6;
   	}, 545), 269);
@@ -304,10 +295,7 @@ fn multiple_conditional() {
   	const _n6 = _createIf(() => foo, () => {
   		const _n8 = _setNodes(_t0(), () => foo);
   		return _n8;
-  	}, () => {
-  		const _n10 = _t2();
-  		return _n10;
-  	}, 582);
+  	}, _t2, 582);
   	return [
   		_n0,
   		_n5,
@@ -865,10 +853,7 @@ fn leading_text_in_transparent_fragment_counts_as_one_unit() {
   	const _n0 = _child(_n4, true);
   	_setNodes(_n0, "a", () => x);
   	_setInsertionState(_n4, 1);
-  	const _n1 = _createIf(() => "ok", () => {
-  		const _n3 = _t0();
-  		return _n3;
-  	}, null, 49);
+  	const _n1 = _createIf(() => "ok", _t0, null, 49);
   	return _n4;
   })();
   "#);

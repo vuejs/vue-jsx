@@ -694,10 +694,7 @@ fn v_for_on_template_with_element_and_component_v_if_branches() {
   const _t0 = _template("<div>hi");
   (() => {
   	const _n0 = _createFor(() => items, (_for_item0) => {
-  		const _n2 = _createIf(() => _for_item0.value.id === 1, () => {
-  			const _n4 = _t0();
-  			return _n4;
-  		}, () => {
+  		const _n2 = _createIf(() => _for_item0.value.id === 1, _t0, () => {
   			const _n6 = _createComponent(Comp);
   			return _n6;
   		}, 261);

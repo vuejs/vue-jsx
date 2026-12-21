@@ -9,7 +9,7 @@ use oxc_ast::ast::{
 use oxc_span::SPAN;
 
 use crate::generate::CodegenContext;
-use crate::generate::block::{gen_block, mark_slot_root_operations};
+use crate::generate::block::{SlotTemplates, gen_block, mark_slot_root_operations};
 use crate::generate::component::gen_raw_props;
 use crate::generate::expression::gen_expression;
 use crate::generate::prop::gen_literal_object_props;
@@ -87,7 +87,16 @@ pub fn gen_slot_outlet<'a>(
                   // Forwarded fallback validity affects the owning slot's exposed branch;
                   mark_slot_root_operations(&mut fallback, context);
                 }
-                Some(gen_block(fallback, context, context_block, ArenaVec::new_in(ast)).into())
+                Some(
+                  gen_block(
+                    fallback,
+                    context,
+                    context_block,
+                    ArenaVec::new_in(ast),
+                    SlotTemplates::Untracked,
+                  )
+                  .into(),
+                )
               } else if flags > 0 {
                 Some(Expression::new_null_literal(SPAN, ast).into())
               } else {

@@ -8,7 +8,7 @@ use oxc_ast::ast::{
 use oxc_span::SPAN;
 
 use crate::generate::CodegenContext;
-use crate::generate::block::gen_block;
+use crate::generate::block::{SlotTemplates, gen_block};
 use crate::generate::expression::gen_expression;
 use crate::ir::index::BlockIRNode;
 use crate::ir::index::KeyIRNode;
@@ -36,6 +36,7 @@ pub fn gen_key<'a>(
     context,
     unsafe { &mut *_context_block },
     ArenaVec::new_in(ast),
+    SlotTemplates::Untracked,
   );
 
   let mut args = ArenaVec::from_array_in([expr.into(), block_fn.into()], ast);

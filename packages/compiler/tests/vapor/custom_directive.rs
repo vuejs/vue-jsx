@@ -414,10 +414,7 @@ fn applies_custom_directives_after_props_children_and_v_model() {
   	_setNodes(_n1, () => bar);
   	_renderEffect(() => _setProp(_n0, "id", foo));
   	_setInsertionState(_n0, _n7);
-  	const _n2 = _createIf(() => ok, () => {
-  		const _n4 = _t0();
-  		return _n4;
-  	}, null, 33);
+  	const _n2 = _createIf(() => ok, _t0, null, 33);
   	_setInsertionState(_n0, _n8);
   	const _n5 = _createComponent(Comp);
   	_applyTextModel(_n6, () => text, (_value) => text = _value);

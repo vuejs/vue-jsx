@@ -30,10 +30,7 @@ fn child_nth_child_next_with_placeholder_alignment() {
   	_setInsertionState(_n5, _n4);
   	const _n0 = _createComponent(Comp);
   	_setInsertionState(_n5, 3);
-  	const _n1 = _createIf(() => "true", () => {
-  		const _n3 = _t0();
-  		return _n3;
-  	}, null, 49);
+  	const _n1 = _createIf(() => "true", _t0, null, 49);
   	return _n5;
   })();
   "#);
@@ -404,10 +401,7 @@ fn set_insertion_state_scenarios_v_if_prepend() {
   	const _n4 = _t1();
   	const _n3 = _child(_n4);
   	_setInsertionState(_n4, _n3);
-  	const _n0 = _createIf(() => show, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 33);
+  	const _n0 = _createIf(() => show, _t0, null, 33);
   	return _n4;
   })();
   "#);
@@ -437,10 +431,7 @@ fn set_insertion_state_scenarios_v_if_insert() {
   	const _n4 = _t1();
   	const _n3 = _next(_child(_n4));
   	_setInsertionState(_n4, _n3);
-  	const _n0 = _createIf(() => show, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 33);
+  	const _n0 = _createIf(() => show, _t0, null, 33);
   	return _n4;
   })();
   "#);
@@ -467,10 +458,7 @@ fn set_insertion_state_scenarios_v_if_append() {
   (() => {
   	const _n3 = _t1();
   	_setInsertionState(_n3, 1);
-  	const _n0 = _createIf(() => show, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 33);
+  	const _n0 = _createIf(() => show, _t0, null, 33);
   	return _n3;
   })();
   "#);
@@ -561,10 +549,7 @@ fn set_insertion_state_scenarios_key_prepend() {
   	const _n4 = _t1();
   	const _n3 = _child(_n4);
   	_setInsertionState(_n4, _n3);
-  	const _n0 = _createKeyedFragment(() => i, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	});
+  	const _n0 = _createKeyedFragment(() => i, _t0);
   	return _n4;
   })();
   "#);
@@ -591,10 +576,7 @@ fn set_insertion_state_scenarios_key_append() {
   (() => {
   	const _n3 = _t1();
   	_setInsertionState(_n3, 1);
-  	const _n0 = _createKeyedFragment(() => i, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	});
+  	const _n0 = _createKeyedFragment(() => i, _t0);
   	return _n3;
   })();
   "#);
@@ -624,10 +606,7 @@ fn set_insertion_state_scenarios_key_in_middle() {
   	const _n4 = _t1();
   	const _n3 = _next(_child(_n4));
   	_setInsertionState(_n4, _n3);
-  	const _n0 = _createKeyedFragment(() => id, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	});
+  	const _n0 = _createKeyedFragment(() => id, _t0);
   	return _n4;
   })();
   "#);
@@ -713,13 +692,7 @@ fn set_insertion_state_scenarios_v_if_with_v_else_should_share_same_placeholder_
   	const _n6 = _t2();
   	const _n5 = _next(_child(_n6));
   	_setInsertionState(_n6, _n5);
-  	const _n0 = _createIf(() => show, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, 357);
+  	const _n0 = _createIf(() => show, _t0, _t1, 357);
   	return _n6;
   })();
   "#);
@@ -754,16 +727,7 @@ fn set_insertion_state_scenarios_v_if_with_v_else_if_and_v_else_should_share_sam
   	const _n8 = _t3();
   	const _n7 = _next(_child(_n8));
   	_setInsertionState(_n8, _n7);
-  	const _n0 = _createIf(() => a, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => _createIf(() => b, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, () => {
-  		const _n6 = _t2();
-  		return _n6;
-  	}, 613), 301);
+  	const _n0 = _createIf(() => a, _t0, () => _createIf(() => b, _t1, _t2, 613), 301);
   	return _n8;
   })();
   "#);
@@ -794,13 +758,7 @@ fn set_insertion_state_scenarios_v_if_and_v_else_prepend() {
   	const _n6 = _t2();
   	const _n5 = _child(_n6);
   	_setInsertionState(_n6, _n5);
-  	const _n0 = _createIf(() => show, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, 357);
+  	const _n0 = _createIf(() => show, _t0, _t1, 357);
   	return _n6;
   })();
   "#);
@@ -829,13 +787,7 @@ fn set_insertion_state_scenarios_v_if_and_v_else_append() {
   (() => {
   	const _n5 = _t2();
   	_setInsertionState(_n5, 1);
-  	const _n0 = _createIf(() => show, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, 357);
+  	const _n0 = _createIf(() => show, _t0, _t1, 357);
   	return _n5;
   })();
   "#);
@@ -866,13 +818,7 @@ fn set_insertion_state_scenarios_v_if_and_v_else_followed_by_component() {
   (() => {
   	const _n6 = _t2();
   	_setInsertionState(_n6, 1);
-  	const _n0 = _createIf(() => show, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, 357);
+  	const _n0 = _createIf(() => show, _t0, _t1, 357);
   	_setInsertionState(_n6, 2);
   	const _n5 = _createComponent(Comp);
   	return _n6;
@@ -909,13 +855,7 @@ fn set_insertion_state_scenarios_component_followed_by_v_if_v_else() {
   	_setInsertionState(_n7, _n6);
   	const _n0 = _createComponent(Comp);
   	_setInsertionState(_n7, _n8);
-  	const _n1 = _createIf(() => show, () => {
-  		const _n3 = _t0();
-  		return _n3;
-  	}, () => {
-  		const _n5 = _t1();
-  		return _n5;
-  	}, 357);
+  	const _n1 = _createIf(() => show, _t0, _t1, 357);
   	return _n7;
   })();
   "#);
@@ -948,13 +888,7 @@ fn set_insertion_state_scenarios_component_and_v_if_v_else_and_component() {
   	_setInsertionState(_n7);
   	const _n0 = _createComponent(Comp1);
   	_setInsertionState(_n7, 1);
-  	const _n1 = _createIf(() => show, () => {
-  		const _n3 = _t0();
-  		return _n3;
-  	}, () => {
-  		const _n5 = _t1();
-  		return _n5;
-  	}, 357);
+  	const _n1 = _createIf(() => show, _t0, _t1, 357);
   	_setInsertionState(_n7, 2);
   	const _n6 = _createComponent(Comp2);
   	return _n7;

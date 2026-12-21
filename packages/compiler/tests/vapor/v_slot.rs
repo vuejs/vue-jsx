@@ -19,10 +19,7 @@ fn implicit_default_slot() {
   import { template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n1 = _createComponent(Comp, null, () => {
-  		const _n0 = _t0();
-  		return _n0;
-  	}, true);
+  	const _n1 = _createComponent(Comp, null, _t0, true);
   	return _n1;
   })();
   "#);
@@ -103,15 +100,9 @@ fn on_component_named_slot_multiple() {
   const _t0 = _template("foo", 2);
   (() => {
   	const _n5 = _createComponent(Comp, null, {
-  		left: () => {
-  			const _n0 = _t0();
-  			return _n0;
-  		},
+  		left: _t0,
   		right: () => {
-  			const _n3 = _createComponent(Comp, null, { left: () => {
-  				const _n2 = _t0();
-  				return _n2;
-  			} }, 2);
+  			const _n3 = _createComponent(Comp, null, { left: _t0 }, 2);
   			return _n3;
   		}
   	}, true);
@@ -369,10 +360,7 @@ fn named_slots_with_implicit_default_slot() {
   const _t2 = _template("<span>", 2);
   (() => {
   	const _n4 = _createComponent(Comp, null, {
-  		one: () => {
-  			const _n0 = _t0();
-  			return _n0;
-  		},
+  		one: _t0,
   		default: () => {
   			const _n2 = _t1();
   			const _n3 = _t2();
@@ -404,10 +392,7 @@ fn named_slots_with_comment() {
   const _t1 = _template("<span>", 2);
   (() => {
   	const _n4 = _createComponent(Comp, null, {
-  		one: () => {
-  			const _n0 = _t0();
-  			return _n0;
-  		},
+  		one: _t0,
   		default: () => {
   			const _n2 = _t0();
   			const _n3 = _t1();
@@ -836,10 +821,7 @@ fn marks_root_v_if_slot_content_as_slot_root() {
   const _t0 = _template("<span>", 2);
   (() => {
   	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
-  		const _n0 = _createIf(() => show, () => {
-  			const _n2 = _t0();
-  			return _n2;
-  		}, null, 129);
+  		const _n0 = _createIf(() => show, _t0, null, 129);
   		return _n0;
   	}), true);
   	return _n3;
@@ -866,10 +848,7 @@ fn does_not_mark_non_root_v_if_slot_content_as_slot_root() {
   	const _n4 = _createComponent(Comp, null, () => {
   		const _n3 = _t1();
   		_setInsertionState(_n3);
-  		const _n0 = _createIf(() => show, () => {
-  			const _n2 = _t0();
-  			return _n2;
-  		});
+  		const _n0 = _createIf(() => show, _t0);
   		return _n3;
   	}, true);
   	return _n4;
@@ -895,10 +874,7 @@ fn static_root_sibling_keeps_slot_content_stable() {
   (() => {
   	const _n4 = _createComponent(Comp, null, () => {
   		const _n0 = _t0();
-  		const _n1 = _createIf(() => show, () => {
-  			const _n3 = _t1();
-  			return _n3;
-  		});
+  		const _n1 = _createIf(() => show, _t1);
   		return [_n0, _n1];
   	}, true);
   	return _n4;
@@ -950,10 +926,7 @@ fn all_dynamic_root_slot_content_is_non_stable() {
   			const _n2 = _t0();
   			return _n2;
   		}, void 0, 40);
-  		const _n3 = _createIf(() => ok, () => {
-  			const _n5 = _t1();
-  			return _n5;
-  		}, null, 129);
+  		const _n3 = _createIf(() => ok, _t1, null, 129);
   		return [_n0, _n3];
   	}), true);
   	return _n6;
@@ -982,10 +955,7 @@ fn root_v_for_with_root_v_if_slot_content_is_non_stable() {
   			const _n2 = _t0();
   			return _n2;
   		}, void 0, 40);
-  		const _n3 = _createIf(() => ok, () => {
-  			const _n5 = _t1();
-  			return _n5;
-  		}, null, 129);
+  		const _n3 = _createIf(() => ok, _t1, null, 129);
   		return [_n0, _n3];
   	}), true);
   	return _n6;
@@ -1009,10 +979,7 @@ fn comment_with_dynamic_root_slot_content_is_non_stable() {
   const _t0 = _template("<div>", 2);
   (() => {
   	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
-  		const _n0 = _createIf(() => show, () => {
-  			const _n2 = _t0();
-  			return _n2;
-  		}, null, 129);
+  		const _n0 = _createIf(() => show, _t0, null, 129);
   		return _n0;
   	}), true);
   	return _n3;
@@ -1037,10 +1004,7 @@ fn forwarded_root_slot_outlet_fallback_tracks_root_validity() {
   (() => {
   	const _n4 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, () => {
-  			const _n1 = _createIf(() => show, () => {
-  				const _n3 = _t0();
-  				return _n3;
-  			}, null, 129);
+  			const _n1 = _createIf(() => show, _t0, null, 129);
   			return _n1;
   		}, 4);
   		return _n0;
@@ -1444,10 +1408,7 @@ fn slot_with_only_static_elements_is_stable() {
   import { template as _template } from "vue";
   const _t0 = _template("<div>static content", 2);
   (() => {
-  	const _n2 = _createComponent(Comp, null, () => {
-  		const _n0 = _t0();
-  		return _n0;
-  	}, true);
+  	const _n2 = _createComponent(Comp, null, _t0, true);
   	return _n2;
   })();
   "#);
@@ -1697,13 +1658,7 @@ fn slot_with_v_if_but_no_component_is_non_stable() {
   const _t1 = _template("<span>fallback", 2);
   (() => {
   	const _n7 = _createComponent(Comp, null, _markNonStableSlot(() => {
-  		const _n0 = _createIf(() => show, () => {
-  			const _n2 = _t0();
-  			return _n2;
-  		}, () => {
-  			const _n4 = _t1();
-  			return _n4;
-  		}, 389);
+  		const _n0 = _createIf(() => show, _t0, _t1, 389);
   		return _n0;
   	}), true);
   	return _n7;
@@ -2158,7 +2113,7 @@ fn conditional_and_dynamic_slots_override_unconditional_ones() {
     }),
   )
   .code;
-  let static_fallback = code.find("a: () => {").expect("{code}");
+  let static_fallback = code.find("a: _t").expect("{code}");
   let slots_array = code.find("$: [").expect("{code}");
   let loop_slot = code.find("_createForSlots(() => names").expect("{code}");
   let dynamic_arg = code.find("fn: _s ||").expect("{code}");
@@ -2194,10 +2149,7 @@ fn conditional_slot_beside_a_static_slot() {
   (() => {
   	let _s;
   	const _n4 = _createComponent(Comp, null, {
-  		b: () => {
-  			const _n2 = _t1();
-  			return _n2;
-  		},
+  		b: _t1,
   		$: _createDynamicSlots([() => ok ? {
   			name: "a",
   			fn: _s || (_s = () => {
@@ -2229,10 +2181,7 @@ fn static_slot_before_a_conditional_slot() {
   (() => {
   	let _s;
   	const _n4 = _createComponent(Comp, null, {
-  		b: () => {
-  			const _n0 = _t0();
-  			return _n0;
-  		},
+  		b: _t0,
   		$: _createDynamicSlots([() => ok ? {
   			name: "a",
   			fn: _s || (_s = () => {
@@ -2263,10 +2212,7 @@ fn loop_slot_beside_a_static_slot() {
   const _t1 = _template("own a", 2);
   (() => {
   	const _n4 = _createComponent(Comp, null, {
-  		a: () => {
-  			const _n2 = _t1();
-  			return _n2;
-  		},
+  		a: _t1,
   		$: [_createForSlots(() => names, (_for_item0) => () => {
   			const _n0 = _t0();
   			return _n0;
@@ -2297,10 +2243,7 @@ fn conditional_slot_beside_a_plain_template() {
   (() => {
   	let _s;
   	const _n3 = _createComponent(Comp, null, {
-  		default: () => {
-  			const _n2 = _t1();
-  			return _n2;
-  		},
+  		default: _t1,
   		$: _createDynamicSlots([() => ok ? {
   			name: "a",
   			fn: _s || (_s = () => {
@@ -2397,4 +2340,63 @@ fn marks_the_single_root_of_a_slot_body() {
       "{out}"
     );
   }
+}
+
+// Pure static blocks with a single template and no operations, effects or
+// dynamic children pass the bare template factory instead of wrapping it in a
+// closure. Slots that need distinct function identities or the non-stable mark
+// keep the wrapper.
+#[test]
+fn passes_bare_template_factory_for_pure_static_blocks_and_guards_slot_edge_cases() {
+  let code = |src: &str| {
+    transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code
+  };
+
+  // static v-if / v-else, slot fallback, and keyed fragment
+  let out = code("<><div v-if={ok}>a</div><p v-else>b</p></>");
+  assert!(out.contains("_createIf(() => ok, _t0, _t1,"), "{out}");
+  let out = code("<slot><span>fallback</span></slot>");
+  assert!(out.contains("_createSlot(\"default\", null, _t0)"), "{out}");
+  let out = code("<div key={k}>x</div>");
+  assert!(out.contains("_createKeyedFragment(() => k, _t0)"), "{out}");
+
+  // distinct named static slots use bare _tN; duplicate template on the same
+  // component wraps the second so the slots keep distinct identities
+  let out = code(
+    "<Card><template v-slot:a><span>1</span></template><template v-slot:b><p>2</p></template></Card>",
+  );
+  assert!(out.contains("a: _t0"), "{out}");
+  assert!(out.contains("b: _t1"), "{out}");
+
+  let out = code(
+    "<Card><template v-slot:a><span>1</span></template><template v-slot:b><span>1</span></template></Card>",
+  );
+  assert!(out.contains("a: _t0,"), "{out}");
+  assert!(out.contains("b: () => {"), "{out}");
+
+  // a dynamic slot does not reuse a bare template factory
+  let out = code("<Card><template v-if={ok} v-slot:a><span>1</span></template></Card>");
+  assert!(!out.contains("= _t0)"), "{out}");
+
+  // a non-stable slot keeps the mark and its wrapper
+  let out = code("<Card><div v-if={ok}>a</div></Card>");
+  assert!(out.contains("_markNonStableSlot(() => {"), "{out}");
+
+  // a slot parameter named like an upstream factory does not shadow ours
+  let out = code(
+    "<List v-slot=\"t0\"><Card label={t0.label}><template v-slot:detail><span>child</span></template></Card></List>",
+  );
+  assert!(
+    out.contains("const _t0 = _template(\"<span>child\""),
+    "{out}"
+  );
+  assert!(out.contains("label: () => t0.label"), "{out}");
+  assert!(out.contains("detail: _t0"), "{out}");
 }

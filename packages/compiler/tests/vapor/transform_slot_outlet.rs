@@ -161,10 +161,7 @@ fn default_slot_outlet_with_fallback() {
   import { createSlot as _createSlot, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n0 = _createSlot("default", null, () => {
-  		const _n1 = _t0();
-  		return _n1;
-  	});
+  	const _n0 = _createSlot("default", null, _t0);
   	return _n0;
   })();
   "#);
@@ -184,10 +181,7 @@ fn named_slot_outlet_with_fallback() {
   import { createSlot as _createSlot, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n0 = _createSlot("foo", null, () => {
-  		const _n1 = _t0();
-  		return _n1;
-  	});
+  	const _n0 = _createSlot("foo", null, _t0);
   	return _n0;
   })();
   "#);
@@ -207,10 +201,7 @@ fn default_slot_outlet_with_props_and_fallback() {
   import { createSlot as _createSlot, createSlotProps as _createSlotProps, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n0 = _createSlot("default", _createSlotProps({ foo: () => bar }), () => {
-  		const _n1 = _t0();
-  		return _n1;
-  	});
+  	const _n0 = _createSlot("default", _createSlotProps({ foo: () => bar }), _t0);
   	return _n0;
   })();
   "#);
@@ -230,10 +221,7 @@ fn named_slot_outlet_with_props_and_fallback() {
   import { createSlot as _createSlot, createSlotProps as _createSlotProps, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n0 = _createSlot("foo", _createSlotProps({ foo: () => bar }), () => {
-  		const _n1 = _t0();
-  		return _n1;
-  	});
+  	const _n0 = _createSlot("foo", _createSlotProps({ foo: () => bar }), _t0);
   	return _n0;
   })();
   "#);
@@ -254,10 +242,7 @@ fn root_v_if_fallbck() {
   const _t0 = _template("<span>", 2);
   (() => {
   	const _n0 = _createSlot("default", null, () => {
-  		const _n1 = _createIf(() => ok, () => {
-  			const _n3 = _t0();
-  			return _n3;
-  		});
+  		const _n1 = _createIf(() => ok, _t0);
   		return _n1;
   	});
   	return _n0;
@@ -314,10 +299,7 @@ fn does_not_mark_non_root_fallback_v_if_as_slot_root() {
   (() => {
   	const _n3 = _t1();
   	_setInsertionState(_n3);
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 33);
+  	const _n0 = _createIf(() => ok, _t0, null, 33);
   	return _n3;
   })();
   "#);
@@ -624,7 +606,7 @@ fn slot_outlet_with_fallback_keeps_its_ref() {
   )
   .code;
   assert!(
-    code.contains("const _n0 = _createRefSlot(\"default\", null, () => {"),
+    code.contains("const _n0 = _createRefSlot(\"default\", null, _t0)"),
     "{code}"
   );
   assert!(
@@ -663,7 +645,7 @@ fn dynamically_named_slot_outlet_with_fallback_uses_create_dynamic_slot() {
   )
   .code;
   assert!(
-    code.contains("_createDynamicSlot(() => foo, null, () => {"),
+    code.contains("_createDynamicSlot(() => foo, null, _t0)"),
     "{code}"
   );
   assert!(!code.contains("_createSlot("), "{code}");

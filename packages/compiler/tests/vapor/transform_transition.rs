@@ -113,10 +113,7 @@ fn work_with_v_if() {
   const _t0 = _template("<h1>foo", 3);
   (() => {
   	const _n3 = _createComponent(VaporTransition, null, _markNonStableSlot(() => {
-  		const _n0 = _createIf(() => show, () => {
-  			const _n2 = _t0();
-  			return _n2;
-  		}, null, 129);
+  		const _n0 = _createIf(() => show, _t0, null, 129);
   		return _n0;
   	}), true);
   	return _n3;
@@ -146,16 +143,7 @@ fn work_with_v_if_v_else() {
   const _t2 = _template("<h3>3", 3);
   (() => {
   	const _n9 = _createComponent(VaporTransition, null, _markNonStableSlot(() => {
-  		const _n0 = _createIf(() => condition == 1, () => {
-  			const _n2 = _t0();
-  			return _n2;
-  		}, () => _createIf(() => condition == 2, () => {
-  			const _n4 = _t1();
-  			return _n4;
-  		}, () => {
-  			const _n7 = _t2();
-  			return _n7;
-  		}, 645), 397);
+  		const _n0 = _createIf(() => condition == 1, _t0, () => _createIf(() => condition == 2, _t1, _t2, 645), 397);
   		return _n0;
   	}), true);
   	return _n9;
@@ -187,16 +175,7 @@ fn work_with_condition_expression() {
   const _t2 = _template("<h3>3", 3);
   (() => {
   	const _n7 = _createComponent(VaporTransition, null, _markNonStableSlot(() => {
-  		const _n0 = _createIf(() => condition == 1, () => {
-  			const _n2 = _t0();
-  			return _n2;
-  		}, () => _createIf(() => condition == 2, () => {
-  			const _n4 = _t1();
-  			return _n4;
-  		}, () => {
-  			const _n6 = _t2();
-  			return _n6;
-  		}, 641), 397);
+  		const _n0 = _createIf(() => condition == 1, _t0, () => _createIf(() => condition == 2, _t1, _t2, 641), 397);
   		return _n0;
   	}), true);
   	return _n7;
@@ -222,10 +201,7 @@ fn transition_work_with_dynamic_keyed_children() {
   const _t0 = _template("<h1>foo", 3);
   (() => {
   	const _n3 = _createComponent(VaporTransition, null, () => {
-  		const _n0 = _createKeyedFragment(() => foo, () => {
-  			const _n2 = _t0();
-  			return _n2;
-  		});
+  		const _n0 = _createKeyedFragment(() => foo, _t0);
   		return _n0;
   	}, true);
   	return _n3;

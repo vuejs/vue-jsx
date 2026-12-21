@@ -213,10 +213,7 @@ fn ref_template_with_key() {
   import { createKeyedFragment as _createKeyedFragment, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n0 = _createKeyedFragment(() => foo, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	});
+  	const _n0 = _createKeyedFragment(() => foo, _t0);
   	return _n0;
   })();
   "#);

@@ -3,7 +3,7 @@ use oxc_ast::ast::{
   ArrayExpressionElement, ArrowFunctionBody, Expression, FormalParameter, FormalParameterKind,
   FormalParameters, FunctionBody, Statement, Str,
 };
-use rustc_hash::FxHashMap as HashMap;
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::cell::{Cell, RefCell};
 use std::mem::{self};
 use std::rc::Rc;
@@ -20,13 +20,77 @@ use crate::ir::index::{BlockIRNode, ForIRNode, IRDynamicInfo, IREffect, IfIRNode
 use common::patch_flag::VaporSlotFlags;
 use indexmap::IndexMap;
 
+// Whether a block may lower to a bare template factory, and if so whether the
+// factories already used by sibling slots of the same component have to be
+// tracked (slots need distinct function identities).
+pub enum SlotTemplates<'a> {
+  Disabled,
+  Untracked,
+  Tracked(&'a mut HashSet<i32>),
+}
+
+impl SlotTemplates<'_> {
+  pub fn reborrow(&mut self) -> SlotTemplates<'_> {
+    match self {
+      SlotTemplates::Disabled => SlotTemplates::Disabled,
+      SlotTemplates::Untracked => SlotTemplates::Untracked,
+      SlotTemplates::Tracked(set) => SlotTemplates::Tracked(&mut **set),
+    }
+  }
+}
+
+fn get_single_template_factory(block: &BlockIRNode) -> Option<i32> {
+  if !block.operation.is_empty() || !block.effect.is_empty() || block.returns.len() != 1 {
+    return None;
+  }
+  let mut target = None;
+  for child in &block.dynamic.children {
+    if child.operation.is_some() || child.has_dynamic_child || child.access.is_some() {
+      return None;
+    }
+    if let (Some(id), Some(template)) = (child.id, child.template) {
+      if target.is_some() {
+        return None;
+      }
+      target = Some((id, template));
+    }
+  }
+  let (id, template) = target?;
+  (id == block.returns[0]).then_some(template)
+}
+
 pub fn gen_block<'a>(
   oper: BlockIRNode<'a>,
   context: &'a CodegenContext<'a>,
   context_block: &'a mut BlockIRNode<'a>,
   args: oxc_allocator::Vec<'a, FormalParameter<'a>>,
+  mut used_slot_templates: SlotTemplates<'_>,
 ) -> Expression<'a> {
   let ast = context.ast;
+  if !matches!(used_slot_templates, SlotTemplates::Disabled)
+    && args.is_empty()
+    && let Some(template) = get_single_template_factory(&oper)
+  {
+    let available = match &mut used_slot_templates {
+      SlotTemplates::Disabled => unreachable!(),
+      SlotTemplates::Untracked => true,
+      SlotTemplates::Tracked(set) => {
+        if set.contains(&template) {
+          false
+        } else {
+          set.insert(template);
+          true
+        }
+      }
+    };
+    if available {
+      return Expression::new_identifier(
+        SPAN,
+        Str::from_str_in(&format!("_t{template}"), ast),
+        ast,
+      );
+    }
+  }
   Expression::new_arrow_function_expression(
     SPAN,
     false,

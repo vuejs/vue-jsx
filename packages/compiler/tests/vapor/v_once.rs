@@ -181,10 +181,7 @@ fn with_v_if() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div>", 3);
   (() => {
-  	const _n0 = _createIf(() => expr, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 49);
+  	const _n0 = _createIf(() => expr, _t0, null, 49);
   	return _n0;
   })();
   "#);
@@ -205,13 +202,7 @@ fn with_v_if_else() {
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<p>", 2);
   (() => {
-  	const _n0 = _createIf(() => expr, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, 117);
+  	const _n0 = _createIf(() => expr, _t0, _t1, 117);
   	return _n0;
   })();
   "#);
@@ -441,10 +432,7 @@ fn with_conditional_expression() {
   		const _x2 = _child(_n2, true);
   		_setNodes(_x2, msg);
   		return _n2;
-  	}, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, 85);
+  	}, _t1, 85);
   	return _n5;
   })();
   "#);

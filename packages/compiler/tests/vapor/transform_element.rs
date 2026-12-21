@@ -149,10 +149,7 @@ fn emit_single_default_slot_as_raw_slot_function() {
   import { template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n1 = _createComponent(Card, null, () => {
-  		const _n0 = _t0();
-  		return _n0;
-  	}, true);
+  	const _n1 = _createComponent(Card, null, _t0, true);
   	return _n1;
   })();
   "#);

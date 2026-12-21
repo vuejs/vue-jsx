@@ -15,10 +15,7 @@ fn key() {
   import { createKeyedFragment as _createKeyedFragment, template as _template } from "vue";
   const _t0 = _template("<div>", 3);
   (() => {
-  	const _n0 = _createKeyedFragment(() => id, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	});
+  	const _n0 = _createKeyedFragment(() => id, _t0);
   	return _n0;
   })();
   "#);
@@ -60,10 +57,7 @@ fn key_with_v_if() {
   const _t0 = _template("<div>", 3);
   (() => {
   	const _n0 = _createIf(() => id, () => {
-  		const _n2 = _createKeyedFragment(() => id, () => {
-  			const _n4 = _t0();
-  			return _n4;
-  		});
+  		const _n2 = _createKeyedFragment(() => id, _t0);
   		return _n2;
   	});
   	return _n0;
@@ -93,22 +87,13 @@ fn key_with_template_v_if() {
   	const _n13 = _t1();
   	_setInsertionState(_n13);
   	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _createKeyedFragment(() => a, () => {
-  			const _n4 = _t0();
-  			return _n4;
-  		});
+  		const _n2 = _createKeyedFragment(() => a, _t0);
   		return _n2;
   	}, () => _createIf(() => foo, () => {
-  		const _n6 = _createKeyedFragment(() => b, () => {
-  			const _n8 = _t0();
-  			return _n8;
-  		});
+  		const _n6 = _createKeyedFragment(() => b, _t0);
   		return _n6;
   	}, () => {
-  		const _n10 = _createKeyedFragment(() => c, () => {
-  			const _n12 = _t0();
-  			return _n12;
-  		});
+  		const _n10 = _createKeyedFragment(() => c, _t0);
   		return _n10;
   	}, 517), 269);
   	return _n13;
@@ -166,10 +151,7 @@ fn key_with_anchor_insertion_in_middle() {
   	const _n4 = _t1();
   	const _n3 = _next(_child(_n4));
   	_setInsertionState(_n4, _n3);
-  	const _n0 = _createKeyedFragment(() => foo, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	});
+  	const _n0 = _createKeyedFragment(() => foo, _t0);
   	return _n4;
   })();
   "#);
@@ -191,10 +173,7 @@ fn key_in_component() {
   const _t0 = _template("<div>", 2);
   (() => {
   	const _n3 = _createComponent(Comp, null, () => {
-  		const _n0 = _createKeyedFragment(() => key, () => {
-  			const _n2 = _t0();
-  			return _n2;
-  		});
+  		const _n0 = _createKeyedFragment(() => key, _t0);
   		return _n0;
   	}, true);
   	return _n3;

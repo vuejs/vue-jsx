@@ -76,14 +76,11 @@ fn marks_pure_static_single_root_branch_as_no_scope() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div>static", 3);
   (() => {
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 33);
+  	const _n0 = _createIf(() => ok, _t0, null, 33);
   	return _n0;
   })();
   "#);
-  assert!(code.contains(&format!("}}, null, {SINGLE_ROOT_NO_SCOPE})")));
+  assert!(code.contains(&format!("_t0, null, {SINGLE_ROOT_NO_SCOPE})")));
 }
 
 #[test]
@@ -164,10 +161,7 @@ fn packs_once_flag() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div>", 3);
   (() => {
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 49);
+  	const _n0 = _createIf(() => ok, _t0, null, 49);
   	return _n0;
   })();
   "#);
@@ -188,13 +182,7 @@ fn packs_branch_index() {
   const _t0 = _template("<div>foo", 2);
   const _t1 = _template("<div>bar", 2);
   (() => {
-  	const _n0 = _createIf(() => foo, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, 357);
+  	const _n0 = _createIf(() => foo, _t0, _t1, 357);
   	return _n0;
   })();
   "#);
@@ -250,13 +238,7 @@ fn v_if_and_extra_at_root() {
   const _t1 = _template("<div>bar", 2);
   const _t2 = _template("<div>baz", 2);
   (() => {
-  	const _n0 = _createIf(() => foo, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => _createIf(() => bar, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, null, 545), 301);
+  	const _n0 = _createIf(() => foo, _t0, () => _createIf(() => bar, _t1, null, 545), 301);
   	const _n6 = _t2();
   	return [_n0, _n6];
   })();
@@ -308,10 +290,7 @@ fn template_v_if_with_text() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("hello", 2);
   (() => {
-  	const _n0 = _createIf(() => foo, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 34);
+  	const _n0 = _createIf(() => foo, _t0, null, 34);
   	return _n0;
   })();
   "#);
@@ -331,10 +310,7 @@ fn template_v_if_with_single_element() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div>hi", 2);
   (() => {
-  	const _n0 = _createIf(() => foo, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 33);
+  	const _n0 = _createIf(() => foo, _t0, null, 33);
   	return _n0;
   })();
   "#);
@@ -465,14 +441,8 @@ fn dedupe_same_template() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div>hello", 2);
   (() => {
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 33);
-  	const _n3 = _createIf(() => ok, () => {
-  		const _n5 = _t0();
-  		return _n5;
-  	}, null, 33);
+  	const _n0 = _createIf(() => ok, _t0, null, 33);
+  	const _n3 = _createIf(() => ok, _t0, null, 33);
   	return [_n0, _n3];
   })();
   "#);
@@ -560,13 +530,7 @@ fn v_if_v_else() {
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<p>", 2);
   (() => {
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, 357);
+  	const _n0 = _createIf(() => ok, _t0, _t1, 357);
   	return _n0;
   })();
   "#);
@@ -587,13 +551,7 @@ fn v_if_v_if_else() {
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<p>", 2);
   (() => {
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => _createIf(() => orNot, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, null, 545), 301);
+  	const _n0 = _createIf(() => ok, _t0, () => _createIf(() => orNot, _t1, null, 545), 301);
   	return _n0;
   })();
   "#);
@@ -636,19 +594,7 @@ fn v_if_v_else_if_v_else() {
   const _t1 = _template("<p>", 2);
   const _t2 = _template("fine", 2);
   (() => {
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => _createIf(() => orNot, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, () => _createIf(() => false, () => {
-  		const _n7 = _t1();
-  		return _n7;
-  	}, () => {
-  		const _n10 = _t2();
-  		return _n10;
-  	}, 121), 557), 301);
+  	const _n0 = _createIf(() => ok, _t0, () => _createIf(() => orNot, _t1, () => _createIf(() => false, _t1, _t2, 121), 557), 301);
   	return _n0;
   })();
   "#);
@@ -677,18 +623,9 @@ fn v_if_v_if_or_v_elses() {
   (() => {
   	const _n8 = _t3();
   	_setInsertionState(_n8);
-  	const _n0 = _createIf(() => foo, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, null, 33);
+  	const _n0 = _createIf(() => foo, _t0, null, 33);
   	_setInsertionState(_n8, 1);
-  	const _n3 = _createIf(() => bar, () => {
-  		const _n5 = _t1();
-  		return _n5;
-  	}, () => {
-  		const _n7 = _t2();
-  		return _n7;
-  	}, 613);
+  	const _n3 = _createIf(() => bar, _t1, _t2, 613);
   	return _n8;
   })();
   "#);
@@ -718,16 +655,7 @@ fn comment_between_branches() {
   const _t2 = _template("fine", 2);
   const _t3 = _template("<div>text", 2);
   (() => {
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _t0();
-  		return _n2;
-  	}, () => _createIf(() => orNot, () => {
-  		const _n4 = _t1();
-  		return _n4;
-  	}, () => {
-  		const _n7 = _t2();
-  		return _n7;
-  	}, 613), 301);
+  	const _n0 = _createIf(() => ok, _t0, () => _createIf(() => orNot, _t1, _t2, 613), 301);
   	const _n9 = _t3();
   	return [_n0, _n9];
   })();
@@ -814,10 +742,7 @@ fn template_v_if_with_normal_v_else() {
   		const _n2 = _t0();
   		const _n3 = _t1();
   		return [_n2, _n3];
-  	}, () => {
-  		const _n5 = _t2();
-  		return _n5;
-  	}, 358);
+  	}, _t2, 358);
   	return _n0;
   })();
   "#);
@@ -1034,58 +959,19 @@ fn long_if_chain_flattens_past_the_threshold() {
   const _t12 = _template("<div>12", 2);
   (() => {
   	const _n0 = _createIfChain(() => c0 ? 0 : c1 ? 1 : c2 ? 2 : c3 ? 3 : c4 ? 4 : c5 ? 5 : c6 ? 6 : c7 ? 7 : c8 ? 8 : c9 ? 9 : c10 ? 10 : c11 ? 11 : 12, [
-  		() => {
-  			const _n2 = _t0();
-  			return _n2;
-  		},
-  		() => {
-  			const _n4 = _t1();
-  			return _n4;
-  		},
-  		() => {
-  			const _n7 = _t2();
-  			return _n7;
-  		},
-  		() => {
-  			const _n10 = _t3();
-  			return _n10;
-  		},
-  		() => {
-  			const _n13 = _t4();
-  			return _n13;
-  		},
-  		() => {
-  			const _n16 = _t5();
-  			return _n16;
-  		},
-  		() => {
-  			const _n19 = _t6();
-  			return _n19;
-  		},
-  		() => {
-  			const _n22 = _t7();
-  			return _n22;
-  		},
-  		() => {
-  			const _n25 = _t8();
-  			return _n25;
-  		},
-  		() => {
-  			const _n28 = _t9();
-  			return _n28;
-  		},
-  		() => {
-  			const _n31 = _t10();
-  			return _n31;
-  		},
-  		() => {
-  			const _n34 = _t11();
-  			return _n34;
-  		},
-  		() => {
-  			const _n37 = _t12();
-  			return _n37;
-  		}
+  		_t0,
+  		_t1,
+  		_t2,
+  		_t3,
+  		_t4,
+  		_t5,
+  		_t6,
+  		_t7,
+  		_t8,
+  		_t9,
+  		_t10,
+  		_t11,
+  		_t12
   	], [
   		33,
   		33,
@@ -1340,10 +1226,7 @@ fn ternary_in_template_v_for_keeps_its_branch_shape() {
   			const _x4 = _child(_n4, true);
   			_setNodes(_x4, () => _for_item0.value.text);
   			return _n4;
-  		}, () => {
-  			const _n6 = _t1();
-  			return _n6;
-  		}, 261);
+  		}, _t1, 261);
   		return _n2;
   	}, void 0, 80);
   	return _n0;

@@ -11,7 +11,7 @@ use oxc_ast::ast::{
 use oxc_span::SPAN;
 
 use crate::generate::CodegenContext;
-use crate::generate::block::gen_block;
+use crate::generate::block::{SlotTemplates, gen_block};
 use crate::generate::expression::gen_expression;
 use crate::ir::index::BlockIRNode;
 use crate::ir::index::IfIRNode;
@@ -57,13 +57,20 @@ pub fn gen_if<'a>(
     context,
     unsafe { &mut *_context_block },
     ArenaVec::new_in(ast),
+    SlotTemplates::Untracked,
   );
 
   let mut negative_arg = None;
   if let Some(negative) = negative {
     let negative = *negative;
     negative_arg = Some(match negative {
-      Either::A(negative) => gen_block(negative, context, context_block, ArenaVec::new_in(ast)),
+      Either::A(negative) => gen_block(
+        negative,
+        context,
+        context_block,
+        ArenaVec::new_in(ast),
+        SlotTemplates::Untracked,
+      ),
       Either::B(negative) => {
         // `is_nested` makes `gen_if` return a single expression statement
         let Statement::ExpressionStatement(mut stmt) =
@@ -207,6 +214,7 @@ fn gen_if_chain<'a>(
       context,
       unsafe { &mut *context_block },
       ArenaVec::new_in(ast),
+      SlotTemplates::Untracked,
     ));
     branch_flags.push(node_shape & (0b11 | VaporIfFlags::TrueNoScope as i32));
     has_slot_root |= node_slot_root;
@@ -225,6 +233,7 @@ fn gen_if_chain<'a>(
           context,
           unsafe { &mut *context_block },
           ArenaVec::new_in(ast),
+          SlotTemplates::Untracked,
         ));
         branch_flags.push(if_chain_false_branch_flags(node_shape));
         break;

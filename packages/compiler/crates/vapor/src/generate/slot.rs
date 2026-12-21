@@ -8,13 +8,14 @@ use std::borrow::Cow;
 
 use indexmap::IndexMap;
 use napi::bindgen_prelude::{Either, Either4};
+use rustc_hash::FxHashSet as HashSet;
 
 use oxc_span::{GetSpan, SPAN};
 
 use crate::{
   generate::{
     CodegenContext,
-    block::{gen_block, mark_slot_root_operations},
+    block::{SlotTemplates, gen_block, mark_slot_root_operations},
     expression::gen_expression,
   },
   ir::{
@@ -69,16 +70,19 @@ pub fn gen_raw_slots<'a>(
         context,
         context_block,
         true,
+        SlotTemplates::Untracked,
       ));
     }
     // single static slot
     if let Either4::A(static_slots) = static_slots {
+      let mut used_slot_templates = HashSet::default();
       Some(gen_static_slots(
         static_slots.slots,
         context,
         context_block,
         if !slots.is_empty() { Some(slots) } else { None },
         slot_declarations,
+        SlotTemplates::Tracked(&mut used_slot_templates),
       ))
     } else {
       None
@@ -90,6 +94,7 @@ pub fn gen_raw_slots<'a>(
       context_block,
       Some(slots),
       slot_declarations,
+      SlotTemplates::Disabled,
     ))
   }
 }
@@ -100,6 +105,7 @@ fn gen_static_slots<'a>(
   context_block: &'a mut BlockIRNode<'a>,
   dynamic_slots: Option<Vec<IRSlots<'a>>>,
   slot_declarations: &mut Vec<String>,
+  mut used_slot_templates: SlotTemplates<'_>,
 ) -> Expression<'a> {
   let ast = context.ast;
   let mut properties = ArenaVec::new_in(ast);
@@ -114,7 +120,13 @@ fn gen_static_slots<'a>(
     properties.push(ObjectPropertyKind::new_object_property(
       SPAN,
       PropertyKey::new_static_identifier(SPAN, Str::from_str_in(name, ast), ast),
-      gen_slot_block_with_props(oper, context, unsafe { &mut *context_block }, true),
+      gen_slot_block_with_props(
+        oper,
+        context,
+        unsafe { &mut *context_block },
+        true,
+        used_slot_templates.reborrow(),
+      ),
       false,
       ast,
     ))
@@ -183,6 +195,7 @@ fn gen_dynamic_slots<'a>(
         unsafe { &mut *context_block },
         None,
         slot_declarations,
+        SlotTemplates::Disabled,
       )
       .into(),
       Either4::B(slot) => gen_dynamic_slot(
@@ -280,7 +293,13 @@ fn gen_basic_dynamic_slot<'a>(
                   Str::from_str_in(&slot_name, ast),
                   ast,
                 )),
-                gen_slot_block_with_props(slot._fn, context, context_block, false),
+                gen_slot_block_with_props(
+                  slot._fn,
+                  context,
+                  context_block,
+                  false,
+                  SlotTemplates::Disabled,
+                ),
                 ast,
               ),
               ast,
@@ -400,7 +419,7 @@ fn gen_loop_slot<'a>(
     ));
   }
   let render_slot = context.with_id(
-    || gen_slot_block_with_props(_fn, context, context_block, false),
+    || gen_slot_block_with_props(_fn, context, context_block, false, SlotTemplates::Disabled),
     id_map,
   );
   let render_slot = Expression::new_arrow_function_expression(
@@ -595,6 +614,7 @@ fn gen_slot_block_with_props<'a>(
   context: &'a CodegenContext<'a>,
   context_block: &'a mut BlockIRNode<'a>,
   emit_non_stable_flag: bool,
+  used_slot_templates: SlotTemplates<'_>,
 ) -> Expression<'a> {
   let mut props_name = Cow::Borrowed("");
   let mut props_loc = SPAN;
@@ -638,6 +658,13 @@ fn gen_slot_block_with_props<'a>(
 
   let ast = context.ast;
   let has_stable_root = mark_slot_root_operations(&mut oper, context);
+  let needs_non_stable_mark = emit_non_stable_flag && !has_stable_root;
+  // Dynamic slot sources keep rawSlots.$, so runtime stays conservative.
+  let used_slot_templates = if emit_non_stable_flag && has_stable_root {
+    used_slot_templates
+  } else {
+    SlotTemplates::Disabled
+  };
   let exit_slot_block = context.enter_slot_block();
   let mut block_fn = context.with_id(
     || {
@@ -661,12 +688,12 @@ fn gen_slot_block_with_props<'a>(
             ast,
           )
         },
+        used_slot_templates,
       )
     },
     id_map,
   );
-  // Dynamic slot sources keep rawSlots.$, so runtime stays conservative.
-  if emit_non_stable_flag && !has_stable_root {
+  if needs_non_stable_mark {
     block_fn = Expression::new_call_expression(
       SPAN,
       Expression::new_identifier(
