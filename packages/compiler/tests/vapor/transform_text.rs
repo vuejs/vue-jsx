@@ -553,8 +553,9 @@ fn slot_interpolation() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
+  import { createDynamicSlots as _createDynamicSlots } from "vue";
   (() => {
-  	const _n0 = _createComponent(Comp, null, { $: [() => _normalizeVaporSlots(Hello)] }, true);
+  	const _n0 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(Hello)]) }, true);
   	return _n0;
   })();
   "#)

@@ -94,13 +94,13 @@ fn object_expression_children_with_computed_property() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template("foo", 2);
   (() => {
-  	const _n0 = _createComponent(Comp, null, { $: [() => _normalizeVaporSlots({ [foo]: () => (() => {
+  	const _n0 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots({ [foo]: () => (() => {
   		const _n0 = _t0();
   		return _n0;
-  	})() })] }, true);
+  	})() })]) }, true);
   	return _n0;
   })();
   "#);
@@ -127,11 +127,11 @@ fn v_slot_with_v_slots() {
   .code;
   assert_snapshot!(code, @r#"
   import { setNodes as _setNodes, createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template(" ");
   (() => {
   	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
-  		const _n0 = _createComponent(Comp, { bar: () => _slotProps0.bar }, { $: [() => _normalizeVaporSlots({
+  		const _n0 = _createComponent(Comp, { bar: () => _slotProps0.bar }, { $: _createDynamicSlots([() => _normalizeVaporSlots({
   			bar: _slotProps0.bar,
   			default: ({ foo }) => (() => {
   				const _n0 = _setNodes(_t0(), () => foo + _slotProps0.bar, () => (() => {
@@ -143,7 +143,7 @@ fn v_slot_with_v_slots() {
   				})());
   				return _n0;
   			})()
-  		})] });
+  		})]) });
   		const _n1 = _setNodes(_t0(), () => _slotProps0.bar);
   		return [_n0, _n1];
   	}, true);
@@ -164,11 +164,11 @@ fn v_slots_with_children() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<div>", 3);
   (() => {
-  	const _n0 = _createComponent(Comp, null, { $: [{
+  	const _n0 = _createComponent(Comp, null, { $: _createDynamicSlots([{
   		default: () => (() => {
   			const _n0 = _t0();
   			return _n0;
@@ -177,7 +177,7 @@ fn v_slots_with_children() {
   			const _n0 = _t1();
   			return _n0;
   		})()
-  	}] }, true);
+  	}]) }, true);
   	return _n0;
   })();
   "#);
@@ -195,8 +195,9 @@ fn this_expression_slots_children() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
+  import { createDynamicSlots as _createDynamicSlots } from "vue";
   (() => {
-  	const _n0 = _createComponent(Comp, null, { $: [() => _normalizeVaporSlots(this.$slots)] }, true);
+  	const _n0 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(this.$slots)]) }, true);
   	return _n0;
   })();
   "#);
@@ -214,16 +215,16 @@ fn v_slots_dynamic_with_children() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n0 = _createComponent(Comp, null, { $: [() => _normalizeVaporSlots({
+  	const _n0 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots({
   		...slots,
   		default: () => (() => {
   			const _n0 = _t0();
   			return _n0;
   		})()
-  	})] }, true);
+  	})]) }, true);
   	return _n0;
   })();
   "#);
@@ -243,8 +244,9 @@ fn v_slots_dynamic_with_spread_children() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
+  import { createDynamicSlots as _createDynamicSlots } from "vue";
   (() => {
-  	const _n0 = _createComponent(Comp, null, { $: [() => _normalizeVaporSlots({ ...slots })] }, true);
+  	const _n0 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots({ ...slots })]) }, true);
   	return _n0;
   })();
   "#);
@@ -276,8 +278,9 @@ fn identify_children() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
+  import { createDynamicSlots as _createDynamicSlots } from "vue";
   (() => {
-  	const _n0 = _createComponent(Comp, null, { $: [() => _normalizeVaporSlots(slots)] }, true);
+  	const _n0 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(slots)]) }, true);
   	return _n0;
   })();
   "#);
@@ -295,13 +298,13 @@ fn condition_expression_children() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template("<div>", 3);
   (() => {
-  	const _n0 = _createComponent(Comp, null, { $: [() => _normalizeVaporSlots(slots ? { default: () => (() => {
+  	const _n0 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(slots ? { default: () => (() => {
   		const _n0 = _t0();
   		return _n0;
-  	})() } : undefined)] }, true);
+  	})() } : undefined)]) }, true);
   	return _n0;
   })();
   "#);
@@ -319,13 +322,13 @@ fn logical_expression_children() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template("<div>", 3);
   (() => {
-  	const _n0 = _createComponent(Comp, null, { $: [() => _normalizeVaporSlots(slots || { default: () => (() => {
+  	const _n0 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(slots || { default: () => (() => {
   		const _n0 = _t0();
   		return _n0;
-  	})() })] }, true);
+  	})() })]) }, true);
   	return _n0;
   })();
   "#);

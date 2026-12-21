@@ -132,17 +132,17 @@ fn on_component_dynamically_named_slot() {
   .code;
   assert_snapshot!(code, @r#"
   import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template(" ");
   (() => {
   	let _s;
-  	const _n1 = _createComponent(Comp, null, { $: [{
+  	const _n1 = _createComponent(Comp, null, { $: _createDynamicSlots([{
   		name: named,
   		fn: _s || (_s = (_slotProps0) => {
   			const _n0 = _setNodes(_t0(), () => _slotProps0.foo + bar);
   			return _n0;
   		})
-  	}] }, true);
+  	}]) }, true);
   	return _n1;
   })();
   "#);
@@ -165,12 +165,12 @@ fn nested_component_should_not_inherit_parent_slots() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
   	const _n2 = _createComponent(Comp, null, {
-  		header: _extend(() => {
+  		header: _markNonStableSlot(() => {
   			return [];
-  		}, { _: 1 }),
+  		}),
   		default: () => {
   			const _n1 = _createComponent(Bar, null, null, 2);
   			return _n1;
@@ -468,17 +468,17 @@ fn dynamic_slots_name() {
   .code;
   assert_snapshot!(code, @r#"
   import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template(" ");
   (() => {
   	let _s;
-  	const _n2 = _createComponent(Comp, null, { $: [{
+  	const _n2 = _createComponent(Comp, null, { $: _createDynamicSlots([{
   		name,
   		fn: _s || (_s = () => {
   			const _n0 = _setNodes(_t0(), () => foo);
   			return _n0;
   		})
-  	}] }, true);
+  	}]) }, true);
   	return _n2;
   })();
   "#);
@@ -737,14 +737,14 @@ fn dynamic_slots_name_with_v_if_and_v_else_if() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template("condition slot", 2);
   const _t1 = _template("another condition", 2);
   const _t2 = _template("other condition", 2);
   const _t3 = _template("else condition", 2);
   (() => {
   	let _s, _s1, _s2, _s3;
-  	const _n8 = _createComponent(Comp, null, { $: [() => condition ? {
+  	const _n8 = _createComponent(Comp, null, { $: _createDynamicSlots([() => condition ? {
   		name: "condition",
   		fn: _s || (_s = () => {
   			const _n0 = _t0();
@@ -768,7 +768,7 @@ fn dynamic_slots_name_with_v_if_and_v_else_if() {
   			const _n6 = _t3();
   			return _n6;
   		})
-  	}] }, true);
+  	}]) }, true);
   	return _n8;
   })();
   "#);
@@ -788,11 +788,11 @@ fn quote_slot_name() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { extend as _extend } from "vue";
+  import { markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
-  	const _n1 = _createComponent(Comp, null, { "nav-bar-title-before": _extend(() => {
+  	const _n1 = _createComponent(Comp, null, { "nav-bar-title-before": _markNonStableSlot(() => {
   		return [];
-  	}, { _: 1 }) }, true);
+  	}) }, true);
   	return _n1;
   })();
   "#);
@@ -832,16 +832,16 @@ fn marks_root_v_if_slot_content_as_slot_root() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, extend as _extend, template as _template } from "vue";
+  import { createIf as _createIf, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
   const _t0 = _template("<span>", 2);
   (() => {
-  	const _n3 = _createComponent(Comp, null, _extend(() => {
+  	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createIf(() => show, () => {
   			const _n2 = _t0();
   			return _n2;
   		}, null, 129);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n3;
   })();
   "#);
@@ -941,11 +941,11 @@ fn all_dynamic_root_slot_content_is_non_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createFor as _createFor, createIf as _createIf, extend as _extend, template as _template } from "vue";
+  import { createFor as _createFor, createIf as _createIf, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
   const _t0 = _template("<div>");
   const _t1 = _template("<p>", 2);
   (() => {
-  	const _n6 = _createComponent(Comp, null, _extend(() => {
+  	const _n6 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createFor(() => list, (_for_item0) => {
   			const _n2 = _t0();
   			return _n2;
@@ -955,7 +955,7 @@ fn all_dynamic_root_slot_content_is_non_stable() {
   			return _n5;
   		}, null, 129);
   		return [_n0, _n3];
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n6;
   })();
   "#);
@@ -973,11 +973,11 @@ fn root_v_for_with_root_v_if_slot_content_is_non_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createFor as _createFor, createIf as _createIf, extend as _extend, template as _template } from "vue";
+  import { createFor as _createFor, createIf as _createIf, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
   const _t0 = _template("<div>");
   const _t1 = _template("<p>", 2);
   (() => {
-  	const _n6 = _createComponent(Comp, null, _extend(() => {
+  	const _n6 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createFor(() => list, (_for_item0) => {
   			const _n2 = _t0();
   			return _n2;
@@ -987,7 +987,7 @@ fn root_v_for_with_root_v_if_slot_content_is_non_stable() {
   			return _n5;
   		}, null, 129);
   		return [_n0, _n3];
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n6;
   })();
   "#);
@@ -1005,16 +1005,16 @@ fn comment_with_dynamic_root_slot_content_is_non_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, extend as _extend, template as _template } from "vue";
+  import { createIf as _createIf, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n3 = _createComponent(Comp, null, _extend(() => {
+  	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createIf(() => show, () => {
   			const _n2 = _t0();
   			return _n2;
   		}, null, 129);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n3;
   })();
   "#);
@@ -1032,10 +1032,10 @@ fn forwarded_root_slot_outlet_fallback_tracks_root_validity() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, createSlot as _createSlot, extend as _extend, template as _template } from "vue";
+  import { createIf as _createIf, createSlot as _createSlot, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
   const _t0 = _template("<span>", 2);
   (() => {
-  	const _n4 = _createComponent(Comp, null, _extend(() => {
+  	const _n4 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, () => {
   			const _n1 = _createIf(() => show, () => {
   				const _n3 = _t0();
@@ -1044,7 +1044,7 @@ fn forwarded_root_slot_outlet_fallback_tracks_root_validity() {
   			return _n1;
   		}, 4);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n4;
   })();
   "#);
@@ -1062,12 +1062,12 @@ fn slot_tag_only() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createSlot as _createSlot, extend as _extend } from "vue";
+  import { createSlot as _createSlot, markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
-  	const _n1 = _createComponent(Comp, null, _extend(() => {
+  	const _n1 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, null, 4);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n1;
   })();
   "#);
@@ -1195,17 +1195,17 @@ fn root_slot_outlet_with_stable_sibling_in_forwarded_fallback_does_not_notify_pa
 
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createSlot as _createSlot, extend as _extend, template as _template } from "vue";
+  import { createSlot as _createSlot, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
   const _t0 = _template("<span>", 2);
   (() => {
-  	const _n3 = _createComponent(Comp, null, _extend(() => {
+  	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, () => {
   			const _n1 = _createSlot();
   			const _n2 = _t0();
   			return [_n1, _n2];
   		}, 4);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n3;
   })();
   "#)
@@ -1228,15 +1228,15 @@ fn root_slot_outlet_with_dynamic_key_tracks_keyed_fragment_and_outlet() {
 
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createKeyedFragment as _createKeyedFragment, createSlot as _createSlot, extend as _extend } from "vue";
+  import { createKeyedFragment as _createKeyedFragment, createSlot as _createSlot, markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
-  	const _n3 = _createComponent(Comp, null, _extend(() => {
+  	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createKeyedFragment(() => key, () => {
   			const _n2 = _createSlot("default", { key: () => key }, null, 4);
   			return _n2;
   		}, true);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n3;
   })();
   "#);
@@ -1286,15 +1286,15 @@ fn slot_tag_with_v_if() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, createSlot as _createSlot, extend as _extend } from "vue";
+  import { createIf as _createIf, createSlot as _createSlot, markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
-  	const _n3 = _createComponent(Comp, null, _extend(() => {
+  	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createIf(() => ok, () => {
   			const _n2 = _createSlot("default", null, null, 4);
   			return _n2;
   		}, null, 129);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n3;
   })();
   "#);
@@ -1312,15 +1312,15 @@ fn slot_tag_with_v_for() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createFor as _createFor, createSlot as _createSlot, extend as _extend } from "vue";
+  import { createFor as _createFor, createSlot as _createSlot, markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
-  	const _n3 = _createComponent(Comp, null, _extend(() => {
+  	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createFor(() => b, (_for_item0) => {
   			const _n2 = _createSlot("default", null, null, 4);
   			return _n2;
   		}, void 0, 48);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n3;
   })();
   "#);
@@ -1338,12 +1338,12 @@ fn slot_tag_with_template() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createSlot as _createSlot, extend as _extend } from "vue";
+  import { createSlot as _createSlot, markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
-  	const _n2 = _createComponent(Comp, null, _extend(() => {
+  	const _n2 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, null, 4);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n2;
   })();
   "#);
@@ -1361,13 +1361,13 @@ fn slot_tag_with_nested_component() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createSlot as _createSlot, extend as _extend } from "vue";
+  import { createSlot as _createSlot, markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
   	const _n2 = _createComponent(Comp, null, () => {
-  		const _n1 = _createComponent(Comp, null, _extend(() => {
+  		const _n1 = _createComponent(Comp, null, _markNonStableSlot(() => {
   			const _n0 = _createSlot("default", null, null, 4);
   			return _n0;
-  		}, { _: 1 }), 2);
+  		}), 2);
   		return _n1;
   	}, true);
   	return _n2;
@@ -1387,14 +1387,15 @@ fn default_slot_with_v_if_directive() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { createDynamicSlots as _createDynamicSlots } from "vue";
   (() => {
   	let _s;
-  	const _n1 = _createComponent(Comp, null, { $: [() => show ? {
+  	const _n1 = _createComponent(Comp, null, { $: _createDynamicSlots([() => show ? {
   		name: "default",
   		fn: _s || (_s = () => {
   			return [];
   		})
-  	} : undefined] }, true);
+  	} : undefined]) }, true);
   	return _n1;
   })();
   "#);
@@ -1494,12 +1495,12 @@ fn slot_with_slot_outlet_is_non_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createSlot as _createSlot, extend as _extend } from "vue";
+  import { createSlot as _createSlot, markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
-  	const _n2 = _createComponent(Comp, null, _extend(() => {
+  	const _n2 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, null, 4);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n2;
   })();
   "#);
@@ -1551,10 +1552,10 @@ fn slot_with_component_inside_v_if_is_non_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, extend as _extend, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createIf as _createIf, markNonStableSlot as _markNonStableSlot, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>");
   (() => {
-  	const _n5 = _createComponent(Comp, null, _extend(() => {
+  	const _n5 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createIf(() => show, () => {
   			const _n3 = _t0();
   			_setInsertionState(_n3);
@@ -1562,7 +1563,7 @@ fn slot_with_component_inside_v_if_is_non_stable() {
   			return _n3;
   		}, null, 129);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n5;
   })();
   "#);
@@ -1586,10 +1587,10 @@ fn slot_with_component_inside_v_for_is_non_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createFor as _createFor, extend as _extend, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createFor as _createFor, markNonStableSlot as _markNonStableSlot, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>");
   (() => {
-  	const _n5 = _createComponent(Comp, null, _extend(() => {
+  	const _n5 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createFor(() => items, (_for_item0) => {
   			const _n3 = _t0();
   			_setInsertionState(_n3);
@@ -1597,7 +1598,7 @@ fn slot_with_component_inside_v_for_is_non_stable() {
   			return _n3;
   		}, void 0, 40);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n5;
   })();
   "#);
@@ -1623,11 +1624,11 @@ fn slot_with_nested_v_if_containing_component_is_non_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, extend as _extend, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createIf as _createIf, markNonStableSlot as _markNonStableSlot, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<span>");
   const _t1 = _template("<div>");
   (() => {
-  	const _n8 = _createComponent(Comp, null, _extend(() => {
+  	const _n8 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createIf(() => a, () => {
   			const _n6 = _t1();
   			_setInsertionState(_n6);
@@ -1640,7 +1641,7 @@ fn slot_with_nested_v_if_containing_component_is_non_stable() {
   			return _n6;
   		}, null, 129);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n8;
   })();
   "#);
@@ -1691,11 +1692,11 @@ fn slot_with_v_if_but_no_component_is_non_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, extend as _extend, template as _template } from "vue";
+  import { createIf as _createIf, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
   const _t0 = _template("<div>content", 2);
   const _t1 = _template("<span>fallback", 2);
   (() => {
-  	const _n7 = _createComponent(Comp, null, _extend(() => {
+  	const _n7 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createIf(() => show, () => {
   			const _n2 = _t0();
   			return _n2;
@@ -1704,7 +1705,7 @@ fn slot_with_v_if_but_no_component_is_non_stable() {
   			return _n4;
   		}, 389);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n7;
   })();
   "#);
@@ -1726,10 +1727,10 @@ fn slot_with_v_for_but_no_component_is_none_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { setNodes as _setNodes, createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
-  import { createFor as _createFor, extend as _extend, template as _template } from "vue";
+  import { createFor as _createFor, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
-  	const _n4 = _createComponent(Comp, null, _extend(() => {
+  	const _n4 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createFor(() => items, (_for_item0) => {
   			const _n2 = _t0();
   			const _x2 = _child(_n2, true);
@@ -1737,7 +1738,7 @@ fn slot_with_v_for_but_no_component_is_none_stable() {
   			return _n2;
   		}, void 0, 40);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n4;
   })();
   "#);
@@ -1824,10 +1825,10 @@ fn slot_with_custom_element_inside_v_if_is_non_stable() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, createPlainElement as _createPlainElement, extend as _extend, setInsertionState as _setInsertionState, template as _template } from "vue";
+  import { createIf as _createIf, createPlainElement as _createPlainElement, markNonStableSlot as _markNonStableSlot, setInsertionState as _setInsertionState, template as _template } from "vue";
   const _t0 = _template("<div>");
   (() => {
-  	const _n5 = _createComponent(Comp, null, _extend(() => {
+  	const _n5 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createIf(() => show, () => {
   			const _n3 = _t0();
   			_setInsertionState(_n3);
@@ -1835,7 +1836,7 @@ fn slot_with_custom_element_inside_v_if_is_non_stable() {
   			return _n3;
   		}, null, 129);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n5;
   })();
   "#);
@@ -1947,17 +1948,17 @@ fn array_args() {
   .code;
   assert_snapshot!(code, @r#"
   import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template(" ");
   (() => {
   	let _s;
-  	const _n1 = _createComponent(Comp, null, { $: [{
+  	const _n1 = _createComponent(Comp, null, { $: _createDynamicSlots([{
   		name: bar,
   		fn: _s || (_s = (foo) => {
   			const _n0 = _setNodes(_t0(), () => foo);
   			return _n0;
   		})
-  	}] }, true);
+  	}]) }, true);
   	return _n1;
   })();
   "#);
@@ -1979,17 +1980,17 @@ fn array_args_with_template() {
   .code;
   assert_snapshot!(code, @r#"
   import { setNodes as _setNodes, createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template(" ");
   (() => {
   	let _s;
-  	const _n2 = _createComponent(Comp, null, { $: [{
+  	const _n2 = _createComponent(Comp, null, { $: _createDynamicSlots([{
   		name: bar,
   		fn: _s || (_s = (foo) => {
   			const _n0 = _setNodes(_t0(), () => foo);
   			return _n0;
   		})
-  	}] }, true);
+  	}]) }, true);
   	return _n2;
   })();
   "#);
@@ -2187,7 +2188,7 @@ fn conditional_slot_beside_a_static_slot() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template("x", 2);
   const _t1 = _template("y", 2);
   (() => {
@@ -2197,13 +2198,13 @@ fn conditional_slot_beside_a_static_slot() {
   			const _n2 = _t1();
   			return _n2;
   		},
-  		$: [() => ok ? {
+  		$: _createDynamicSlots([() => ok ? {
   			name: "a",
   			fn: _s || (_s = () => {
   				const _n0 = _t0();
   				return _n0;
   			})
-  		} : undefined]
+  		} : undefined])
   	}, true);
   	return _n4;
   })();
@@ -2222,7 +2223,7 @@ fn static_slot_before_a_conditional_slot() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template("y", 2);
   const _t1 = _template("x", 2);
   (() => {
@@ -2232,13 +2233,13 @@ fn static_slot_before_a_conditional_slot() {
   			const _n0 = _t0();
   			return _n0;
   		},
-  		$: [() => ok ? {
+  		$: _createDynamicSlots([() => ok ? {
   			name: "a",
   			fn: _s || (_s = () => {
   				const _n2 = _t1();
   				return _n2;
   			})
-  		} : undefined]
+  		} : undefined])
   	}, true);
   	return _n4;
   })();
@@ -2290,7 +2291,7 @@ fn conditional_slot_beside_a_plain_template() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { template as _template } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, template as _template } from "vue";
   const _t0 = _template("x", 2);
   const _t1 = _template("<template>y");
   (() => {
@@ -2300,13 +2301,13 @@ fn conditional_slot_beside_a_plain_template() {
   			const _n2 = _t1();
   			return _n2;
   		},
-  		$: [() => ok ? {
+  		$: _createDynamicSlots([() => ok ? {
   			name: "a",
   			fn: _s || (_s = () => {
   				const _n0 = _t0();
   				return _n0;
   			})
-  		} : undefined]
+  		} : undefined])
   	}, true);
   	return _n3;
   })();

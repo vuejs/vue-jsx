@@ -645,3 +645,34 @@ fn slot_outlet_without_ref_keeps_create_slot() {
   );
   assert!(!code.contains("_createRefSlot"), "{code}");
 }
+
+#[test]
+fn dynamically_named_slot_outlet_with_fallback_uses_create_dynamic_slot() {
+  let code = transform(
+    r#"<slot name={foo}><div /></slot>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains("_createDynamicSlot(() => foo, null, () => {"),
+    "{code}"
+  );
+  assert!(!code.contains("_createSlot("), "{code}");
+}
+
+#[test]
+fn dynamically_named_slot_outlet_without_fallback_keeps_create_slot() {
+  let code = transform(
+    r#"<slot name={foo} />"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("_createSlot(() => foo)"), "{code}");
+  assert!(!code.contains("_createDynamicSlot"), "{code}");
+}

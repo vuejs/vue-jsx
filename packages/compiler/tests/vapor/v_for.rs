@@ -589,10 +589,10 @@ fn on_component() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
-  import { createFor as _createFor } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, createFor as _createFor } from "vue";
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
-  		const _n2 = _createComponent(Comp, null, { $: [() => _normalizeVaporSlots(_for_item0.value)] });
+  		const _n2 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(_for_item0.value)]) });
   		return _n2;
   	}, void 0, 2);
   	return _n0;
@@ -664,10 +664,10 @@ fn on_template_with_single_component_child() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
-  import { createFor as _createFor } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, createFor as _createFor } from "vue";
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
-  		const _n2 = _createComponent(Comp, null, { $: [() => _normalizeVaporSlots(_for_item0.value)] });
+  		const _n2 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(_for_item0.value)]) });
   		return _n2;
   	}, void 0, 2);
   	return _n0;

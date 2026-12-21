@@ -23,7 +23,7 @@ use crate::{
   },
 };
 
-use common::{check::is_simple_identifier, expression::gen_getter, patch_flag::VaporSlotStability};
+use common::{check::is_simple_identifier, expression::gen_getter};
 
 impl<'a> CodegenContext<'a> {
   /// Name for the nth cached slot function (`_s`, `_s1`, ...). Only needs to be
@@ -130,15 +130,35 @@ fn gen_static_slots<'a>(
     {
       return gen_expression(prop.value.take_in(&ast.allocator()), context, None, false);
     }
+    let dynamic_slots_are_loop_free = dynamic_slots
+      .iter()
+      .all(|slot| !matches!(slot, Either4::B(slot) if slot._loop.is_some()));
+    let slots_expr = gen_dynamic_slots(
+      dynamic_slots,
+      context,
+      unsafe { &mut *context_block },
+      slot_declarations,
+    );
+    let slots_expr = if dynamic_slots_are_loop_free {
+      Expression::new_call_expression(
+        SPAN,
+        Expression::new_identifier(
+          SPAN,
+          Str::from_str_in(context.options.helper("_createDynamicSlots"), ast),
+          ast,
+        ),
+        None,
+        ArenaVec::from_value_in(slots_expr.into(), ast),
+        false,
+        ast,
+      )
+    } else {
+      slots_expr
+    };
     properties.push(ObjectPropertyKind::new_object_property(
       SPAN,
       PropertyKey::new_static_identifier(SPAN, Str::new_const("$"), ast),
-      gen_dynamic_slots(
-        dynamic_slots,
-        context,
-        unsafe { &mut *context_block },
-        slot_declarations,
-      ),
+      slots_expr,
       false,
       ast,
     ));
@@ -651,36 +671,11 @@ fn gen_slot_block_with_props<'a>(
       SPAN,
       Expression::new_identifier(
         SPAN,
-        Str::from_str_in(context.options.helper("_extend"), ast),
+        Str::from_str_in(context.options.helper("_markNonStableSlot"), ast),
         ast,
       ),
       None,
-      ArenaVec::from_array_in(
-        [
-          block_fn.into(),
-          Expression::new_object_expression(
-            SPAN,
-            ArenaVec::from_value_in(
-              ObjectPropertyKind::new_object_property(
-                SPAN,
-                PropertyKey::new_static_identifier(SPAN, "_", ast),
-                Expression::new_numeric_literal(
-                  SPAN,
-                  VaporSlotStability::NonStable as i32 as f64,
-                  None,
-                  ast,
-                ),
-                false,
-                ast,
-              ),
-              ast,
-            ),
-            ast,
-          )
-          .into(),
-        ],
-        ast,
-      ),
+      ArenaVec::from_value_in(block_fn.into(), ast),
       false,
       ast,
     )

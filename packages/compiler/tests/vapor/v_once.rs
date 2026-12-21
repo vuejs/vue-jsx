@@ -136,12 +136,12 @@ fn root_slot_outlet_in_slot_content_should_not_be_marked_as_slot_root() {
 
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createSlot as _createSlot, extend as _extend } from "vue";
+  import { createSlot as _createSlot, markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
-  	const _n1 = _createComponent(Comp, null, _extend(() => {
+  	const _n1 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, null, 6);
   		return _n0;
-  	}, { _: 1 }), true);
+  	}), true);
   	return _n1;
   })();
   "#);
@@ -356,10 +356,10 @@ fn does_not_inherit_v_once_through_a_component() {
   .code;
   assert_snapshot!(code, @r#"
   import { setNodes as _setNodes, createComponent as _createComponent, child as _child } from "/vue-jsx/vapor";
-  import { createIf as _createIf, extend as _extend, template as _template } from "vue";
+  import { createIf as _createIf, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
-  	const _n6 = _createComponent(Comp, null, _extend(() => {
+  	const _n6 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createIf(() => a, () => {
   			const _n2 = _t0();
   			const _x2 = _child(_n2, true);
@@ -372,7 +372,7 @@ fn does_not_inherit_v_once_through_a_component() {
   			return _n4;
   		}, null, 641), 397);
   		return _n0;
-  	}, { _: 1 }), true, true);
+  	}), true, true);
   	return _n6;
   })();
   "#);

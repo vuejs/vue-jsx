@@ -32,6 +32,14 @@ pub fn gen_slot_outlet<'a>(
     ..
   } = oper;
 
+  let helper_name = if has_ref {
+    "_createRefSlot"
+  } else if !matches!(&name, Expression::StringLiteral(_)) && fallback.is_some() {
+    "_createDynamicSlot"
+  } else {
+    "_createSlot"
+  };
+
   Statement::VariableDeclaration(VariableDeclaration::boxed(
     SPAN,
     VariableDeclarationKind::Const,
@@ -48,14 +56,7 @@ pub fn gen_slot_outlet<'a>(
           SPAN,
           Expression::new_identifier(
             SPAN,
-            Str::from_str_in(
-              context.options.helper(if has_ref {
-                "_createRefSlot"
-              } else {
-                "_createSlot"
-              }),
-              ast,
-            ),
+            Str::from_str_in(context.options.helper(helper_name), ast),
             ast,
           ),
           None,

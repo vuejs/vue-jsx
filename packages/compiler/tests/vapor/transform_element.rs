@@ -1209,9 +1209,9 @@ fn custom_element() {
   .code;
   assert_snapshot!(code, @r#"
   import { normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
-  import { createPlainElement as _createPlainElement } from "vue";
+  import { createDynamicSlots as _createDynamicSlots, createPlainElement as _createPlainElement } from "vue";
   (() => {
-  	const _n0 = _createPlainElement("my-custom-element", null, { $: [() => _normalizeVaporSlots(foo)] }, true);
+  	const _n0 = _createPlainElement("my-custom-element", null, { $: _createDynamicSlots([() => _normalizeVaporSlots(foo)]) }, true);
   	return _n0;
   })();
   "#)
