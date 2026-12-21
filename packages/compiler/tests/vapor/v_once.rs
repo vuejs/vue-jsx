@@ -242,7 +242,7 @@ fn drops_v_once_on_a_v_else_if_branch() {
   		const _x4 = _child(_n4, true);
   		_setNodes(_x4, () => y);
   		return _n4;
-  	}), 269);
+  	}, null, 513), 269);
   	return _n0;
   })();
   "#);
@@ -370,7 +370,7 @@ fn does_not_inherit_v_once_through_a_component() {
   			const _x4 = _child(_n4, true);
   			_setNodes(_x4, () => y);
   			return _n4;
-  		}, null, 129), 397);
+  		}, null, 641), 397);
   		return _n0;
   	}, { _: 1 }), true, true);
   	return _n6;

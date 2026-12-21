@@ -256,7 +256,7 @@ fn v_if_and_extra_at_root() {
   	}, () => _createIf(() => bar, () => {
   		const _n4 = _t1();
   		return _n4;
-  	}, null, 33), 301);
+  	}, null, 545), 301);
   	const _n6 = _t2();
   	return [_n0, _n6];
   })();
@@ -593,10 +593,31 @@ fn v_if_v_if_else() {
   	}, () => _createIf(() => orNot, () => {
   		const _n4 = _t1();
   		return _n4;
-  	}, null, 33), 301);
+  	}, null, 545), 301);
   	return _n0;
   })();
   "#);
+}
+
+#[test]
+fn tail_v_else_if_without_v_else_packs_its_branch_index() {
+  let code = transform(
+    "<><div v-if={a}>{msg}</div><div v-else-if={b}>{msg}</div><div v-if={c}>{msg}</div></>",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+
+  assert!(
+    code.contains(&format!(
+      "}}, null, {}),",
+      VaporBlockShape::SingleRoot as i32 | keyed_index(1)
+    )),
+    "{code}"
+  );
+  assert!(!code.contains(&format!(", {}),", keyed_index(2))), "{code}");
 }
 
 #[test]

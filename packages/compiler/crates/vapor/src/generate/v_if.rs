@@ -42,7 +42,7 @@ pub fn gen_if<'a>(
     block_shape,
     once,
     slot_root,
-    if negative.is_some() {
+    if negative.is_some() || is_nested {
       Some(index)
     } else {
       None
