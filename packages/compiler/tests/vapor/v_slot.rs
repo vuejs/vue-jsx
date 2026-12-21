@@ -1223,16 +1223,16 @@ fn root_slot_outlet_with_dynamic_key_tracks_keyed_fragment_and_outlet() {
   .code;
 
   // the key is also a slot prop, like vdom
-  assert!(code.contains("_createSlot(\"default\", { key: () => key }, null, 4)"));
+  assert!(code.contains("_createSlot(\"default\", _createSlotProps({ key: () => key }), null, 4)"));
   assert!(code.contains("_createKeyedFragment(() => key"));
 
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createKeyedFragment as _createKeyedFragment, createSlot as _createSlot, markNonStableSlot as _markNonStableSlot } from "vue";
+  import { createKeyedFragment as _createKeyedFragment, createSlot as _createSlot, createSlotProps as _createSlotProps, markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
   	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createKeyedFragment(() => key, () => {
-  			const _n2 = _createSlot("default", { key: () => key }, null, 4);
+  			const _n2 = _createSlot("default", _createSlotProps({ key: () => key }), null, 4);
   			return _n2;
   		}, true);
   		return _n0;
