@@ -18,7 +18,7 @@ This guide assumes familiarity with Vue and Vite.
 pnpm add vue-jsx
 
 # Runtime
-pnpm add vue@3.6.0-rc.19
+pnpm add vue@3.6.0-rc.20
 ```
 
 ## Vite Configuration

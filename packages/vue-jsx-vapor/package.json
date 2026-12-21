@@ -89,7 +89,7 @@
     "esbuild": "*",
     "rollup": "^3",
     "vite": ">=3",
-    "vue": "^3.6.0-rc.19",
+    "vue": "^3.6.0-rc.20",
     "webpack": "^4 || ^5"
   },
   "peerDependenciesMeta": {
