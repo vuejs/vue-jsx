@@ -142,7 +142,6 @@ export function vaporH<T extends VaporHType>(type: T, ...[props, children]: Vapo
   return key ? Vue.createKeyedFragment(key, render) : render()
 }
 
-const EVENT_REGEX = /^on[A-Z]/
 function resolveProps(props?: Record<string, any>) {
   const resolvedProps: {
     props: Record<string, any>
@@ -156,8 +155,6 @@ function resolveProps(props?: Record<string, any>) {
         resolvedProps.key = isFuncton ? props[p] : () => props[p]
       } else if (p === 'ref') {
         resolvedProps.ref = props[p]
-      } else if (EVENT_REGEX.test(p)) {
-        resolvedProps.props[p] = () => props[p]
       } else {
         resolvedProps.props[p] = props[p]
       }

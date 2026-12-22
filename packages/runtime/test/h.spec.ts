@@ -53,6 +53,21 @@ test('mounts a component child', async () => {
   expect(container.innerHTML).toBe('<div class="box">a</div>')
 })
 
+test('calls a listener passed to h() on an element', async () => {
+  const calls: string[] = []
+  const container = await mount(() => h('div', { onClick: () => calls.push('click') }))
+  container.firstElementChild!.dispatchEvent(new Event('click'))
+  expect(calls).toEqual(['click'])
+})
+
+test('calls a listener passed to h() on a component', async () => {
+  const calls: string[] = []
+  const Box = (_props: any) => h('div', { class: 'box' }, 'a')
+  const container = await mount(() => h(Box, { onClick: () => calls.push('click') }))
+  container.querySelector('.box')!.dispatchEvent(new Event('click'))
+  expect(calls).toEqual(['click'])
+})
+
 test('hydrates a text child in place of the server node', async () => {
   const { container, serverNodes } = await hydrate('<div>a</div>', () => h('div', null, 'a'))
   expect(container.innerHTML).toBe('<div>a</div>')
