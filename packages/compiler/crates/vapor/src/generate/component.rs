@@ -1,18 +1,16 @@
 use oxc_allocator::{ArenaVec, CloneIn, GetAllocator};
 use oxc_ast::ast::{
-  BinaryOperator, BindingPattern, Expression, FormalParameterKind, FormalParameters,
-  IdentifierName, MemberExpression, ObjectPropertyKind, PropertyKey, Statement, Str,
-  VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
+  BinaryOperator, BindingPattern, ChainElement, Expression, IdentifierName, MemberExpression,
+  ObjectPropertyKind, PropertyKey, Statement, Str, VariableDeclaration, VariableDeclarationKind,
+  VariableDeclarator,
 };
-use std::borrow::Cow;
-use std::mem;
 
 use common::check::is_constant_node;
+use common::check::is_on;
 use common::directive::Modifiers;
 use common::directive::get_modifier_prop_name;
 use common::expression::gen_getter;
 use common::patch_flag::VaporSingleRoot;
-use common::text::capitalize;
 use indexmap::IndexMap;
 use napi::bindgen_prelude::Either3;
 
@@ -25,7 +23,8 @@ use crate::generate::expression::gen_expression;
 use crate::generate::expression::gen_identifier;
 use crate::generate::prop::gen_prop_key;
 use crate::generate::prop::gen_prop_value;
-use crate::generate::prop::get_handler_modifier_postfix;
+use crate::generate::prop::get_static_prop_key_name_from_prop;
+use crate::generate::prop::is_listener_prop;
 use crate::generate::slot::gen_raw_slots;
 use crate::generate::v_model::gen_model_handler;
 use crate::ir::component::IRProp;
@@ -225,47 +224,51 @@ pub fn gen_raw_props<'a>(
   mut props: Vec<IRProps<'a>>,
   context: &'a CodegenContext<'a>,
 ) -> Option<Expression<'a>> {
-  let props_len = props.len();
-  if let Either3::A(static_props) = &props[0] {
-    if static_props.is_empty() && props_len == 1 {
-      return None;
-    }
-    let static_props = props.remove(0);
-    if let Either3::A(static_props) = static_props {
-      Some(gen_static_props(
-        static_props,
-        context,
-        gen_dynamic_props(props, context),
-      ))
-    } else {
-      None
-    }
-  } else if props_len > 0 {
-    // all dynamic
-    Some(gen_static_props(
-      vec![],
-      context,
-      gen_dynamic_props(props, context),
-    ))
-  } else {
-    None
+  if props.is_empty() {
+    return None;
   }
+  let ast = context.ast;
+  let mut entries: Vec<ObjectPropertyKind<'a>> = Vec::new();
+  let has_static_props = matches!(&props[0], Either3::A(_));
+  if has_static_props && let Either3::A(static_props) = props.remove(0) {
+    entries.extend(collect_static_props(static_props, context));
+  }
+  if (!has_static_props || !props.is_empty())
+    && let Some(sources) = gen_dynamic_props(props, context)
+  {
+    entries.push(ObjectPropertyKind::new_object_property(
+      SPAN,
+      PropertyKey::new_static_identifier(SPAN, Str::new_const("$"), ast),
+      sources,
+      false,
+      ast,
+    ));
+  }
+  if entries.is_empty() {
+    return None;
+  }
+  Some(Expression::new_object_expression(
+    SPAN,
+    ArenaVec::from_iter_in(entries, ast),
+    ast,
+  ))
 }
 
 struct HandlerGroup<'a> {
-  pub key_frag: PropertyKey<'a>,
-  pub handlers: Vec<Expression<'a>>,
+  key_frag: PropertyKey<'a>,
+  handlers: Vec<Expression<'a>>,
   index: usize,
 }
 fn add_handler<'a>(
   handler_groups: &mut IndexMap<String, HandlerGroup<'a>>,
-  properties: &mut oxc_allocator::Vec<ObjectPropertyKind>,
+  entries: &mut Vec<Option<ObjectPropertyKind<'a>>>,
   key_name: String,
   key_frag: PropertyKey<'a>,
   handler_exp: Expression<'a>,
 ) {
-  if handler_groups.get_mut(&key_name).is_none() {
-    let index = properties.len();
+  if !handler_groups.contains_key(&key_name) {
+    let index = entries.len();
+    entries.push(None);
     handler_groups.insert(
       key_name.clone(),
       HandlerGroup {
@@ -282,39 +285,100 @@ fn add_handler<'a>(
     .push(handler_exp);
 }
 
-fn gen_static_props<'a>(
+fn is_member_expression(expr: &Expression) -> bool {
+  match expr.get_inner_expression() {
+    Expression::StaticMemberExpression(_)
+    | Expression::ComputedMemberExpression(_)
+    | Expression::PrivateFieldExpression(_) => true,
+    Expression::Identifier(id) => id.name != "undefined",
+    Expression::ChainExpression(chain) => matches!(
+      &chain.expression,
+      ChainElement::StaticMemberExpression(_)
+        | ChainElement::ComputedMemberExpression(_)
+        | ChainElement::PrivateFieldExpression(_)
+    ),
+    _ => false,
+  }
+}
+
+fn is_function_expr(expr: &Expression) -> bool {
+  matches!(
+    expr.get_inner_expression(),
+    Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
+  )
+}
+
+fn is_static_listener(prop: &IRProp) -> bool {
+  let Some(value) = prop.values.first() else {
+    return true;
+  };
+  if prop.handler {
+    !is_member_expression(value)
+  } else {
+    is_constant_node(value) || is_function_expr(value)
+  }
+}
+
+fn collect_static_props<'a>(
   props: IRPropsStatic<'a>,
   context: &'a CodegenContext<'a>,
-  dynamic_props: Option<Expression<'a>>,
-) -> Expression<'a> {
+) -> Vec<ObjectPropertyKind<'a>> {
   let ast = context.ast;
-  let mut properties = ArenaVec::new_in(ast);
-  let mut handler_groups = IndexMap::new();
+  let mut entries: Vec<Option<ObjectPropertyKind<'a>>> = Vec::new();
+  // Keep every fixed key in source order. A group with a reactive listener
+  // (or a model value such as v-model:onFoo) uses getters for all on* keys.
+  let use_getters = props.iter().any(|prop| {
+    if is_listener_prop(prop) {
+      !is_static_listener(prop)
+    } else {
+      prop.model
+        && matches!(
+          &prop.key,
+          Expression::StringLiteral(key) if is_on(key.value.as_str().unwrap_or_default())
+        )
+    }
+  });
+  if use_getters {
+    let marker_key = Expression::new_identifier(
+      SPAN,
+      Str::from_str_in(context.options.helper("_listenerGetters"), ast),
+      ast,
+    );
+    entries.push(Some(ObjectPropertyKind::new_object_property(
+      SPAN,
+      marker_key.into(),
+      Expression::new_boolean_literal(SPAN, true, ast),
+      true,
+      ast,
+    )));
+  }
+  let mut handler_groups: IndexMap<String, HandlerGroup<'a>> = IndexMap::new();
 
   for mut prop in props {
-    if prop.handler {
-      let Modifiers {
-        keys,
-        non_keys,
-        options,
-      } = prop.handler_modifiers.unwrap_or(Modifiers {
-        keys: vec![],
-        non_keys: vec![],
-        options: vec![],
-      });
-
-      // group under the same key the prop is emitted with — event options
-      // like `Capture` are part of the emitted name (`onClickCapture`)
-      let key_name = format!(
-        "\"on{}{}\"",
-        capitalize(if let Expression::StringLiteral(key) = &prop.key {
-          Cow::Borrowed(key.value.as_str().unwrap_or_default())
+    if is_listener_prop(&prop) {
+      let key_name = get_static_prop_key_name_from_prop(&prop, false);
+      let value_is_function = prop.values.first().is_some_and(is_function_expr);
+      let options = prop
+        .handler_modifiers
+        .as_ref()
+        .map(|modifiers| modifiers.options.clone())
+        .unwrap_or_default();
+      let handler = if prop.handler {
+        let (keys, non_keys) = prop
+          .handler_modifiers
+          .take()
+          .map(|modifiers| (modifiers.keys, modifiers.non_keys))
+          .unwrap_or_default();
+        gen_event_handler(context, prop.values, &keys, &non_keys)
+      } else {
+        let value = prop.values.into_iter().next().unwrap();
+        let handler = gen_expression(value, context, None, false);
+        if use_getters && !value_is_function {
+          Expression::new_parenthesized_expression(SPAN, handler, ast)
         } else {
-          unreachable!()
-        }),
-        get_handler_modifier_postfix(&options)
-      );
-
+          handler
+        }
+      };
       let key_frag = gen_prop_key(
         prop.key,
         prop.runtime_camelize,
@@ -324,91 +388,99 @@ fn gen_static_props<'a>(
         false,
         context,
       );
-      let has_modifiers = !keys.is_empty() || !non_keys.is_empty();
-      if has_modifiers || prop.values.len() <= 1 {
-        let handler_exp = gen_event_handler(context, prop.values, &keys, &non_keys, false);
-        add_handler(
-          &mut handler_groups,
-          &mut properties,
-          key_name,
-          key_frag,
-          handler_exp,
-        );
-      } else {
-        // no modifiers: flatten multiple handler values
-        for value in prop.values.drain(..) {
-          let handler_exp = gen_event_handler(context, vec![value], &keys, &non_keys, false);
-          add_handler(
-            &mut handler_groups,
-            &mut properties,
-            key_name.clone(),
-            key_frag.clone_in(ast.allocator()),
-            handler_exp,
-          );
-        }
-      }
+      add_handler(
+        &mut handler_groups,
+        &mut entries,
+        key_name,
+        key_frag,
+        handler,
+      );
       continue;
     }
 
-    // v-model on component: synthesize onUpdate:* and modifiers props, and
-    // dedupe/merge with user provided @update:* handlers.
-    if prop.model {
-      let prop_key = prop.key.clone_in(ast.allocator());
-      let prop_value = prop
+    let model = prop.model;
+    let model_key = if model {
+      Some(prop.key.clone_in(ast.allocator()))
+    } else {
+      None
+    };
+    let model_value = if model {
+      prop
         .values
         .first()
         .map(|value| value.clone_in(ast.allocator()))
-        .unwrap();
-      let prop_model_modifiers = prop.model_modifiers.clone();
-      prop.model = false;
-      gen_prop(&mut properties, prop, context, true);
-      gen_model(
-        Some(&mut handler_groups),
-        &mut properties,
-        prop_key,
-        prop_value,
-        prop_model_modifiers,
-        context,
-      );
     } else {
-      // normal (non-handler) props
-      gen_prop(&mut properties, prop, context, true);
+      None
+    };
+    let model_modifiers = if model {
+      prop.model_modifiers.clone()
+    } else {
+      None
+    };
+    entries.push(Some(gen_prop(prop, context, true)));
+    if let (Some(model_key), Some(model_value)) = (model_key, model_value) {
+      let name = match &model_key {
+        Expression::StringLiteral(key) => key.value.as_str().unwrap_or_default().to_string(),
+        _ => String::new(),
+      };
+      let key_name = format!("onUpdate:{name}");
+      let handler = gen_model_handler(model_value, context);
+      let key_frag = PropertyKey::new_static_identifier(
+        SPAN,
+        Str::from_str_in(&format!("\"{key_name}\""), ast),
+        ast,
+      );
+      add_handler(
+        &mut handler_groups,
+        &mut entries,
+        key_name,
+        key_frag,
+        handler,
+      );
+      if let Some(model_modifiers) = model_modifiers
+        && !model_modifiers.is_empty()
+      {
+        let modifiers_key = PropertyKey::new_static_identifier(
+          SPAN,
+          Str::from_str_in(&get_modifier_prop_name(&name), ast),
+          ast,
+        );
+        entries.push(Some(ObjectPropertyKind::new_object_property(
+          SPAN,
+          modifiers_key,
+          Expression::ObjectExpression(gen_directive_modifiers(model_modifiers, ast)),
+          false,
+          ast,
+        )));
+      }
     }
   }
 
-  // fill handler placeholders
-  for mut group in handler_groups.into_values() {
-    let handler_value = if group.handlers.len() > 1 {
+  for group in handler_groups.into_values() {
+    let mut handlers = group.handlers;
+    let handler_value = if handlers.len() > 1 {
       Expression::new_array_expression(
         SPAN,
-        ArenaVec::from_iter_in(group.handlers.into_iter().map(|e| e.into()), ast),
+        ArenaVec::from_iter_in(handlers.into_iter().map(|e| e.into()), ast),
         ast,
       )
     } else {
-      group.handlers.remove(0)
+      handlers.remove(0)
     };
-    properties.insert(
-      group.index,
-      ObjectPropertyKind::new_object_property(
-        SPAN,
-        group.key_frag,
-        gen_getter(handler_value, ast),
-        false,
-        ast,
-      ),
-    );
-  }
-
-  if let Some(dynamic_props) = dynamic_props {
-    properties.push(ObjectPropertyKind::new_object_property(
+    let value = if use_getters {
+      gen_getter(handler_value, ast)
+    } else {
+      handler_value
+    };
+    entries[group.index] = Some(ObjectPropertyKind::new_object_property(
       SPAN,
-      PropertyKey::new_static_identifier(SPAN, Str::new_const("$"), ast),
-      dynamic_props,
+      group.key_frag,
+      value,
       false,
       ast,
     ));
   }
-  Expression::new_object_expression(SPAN, properties, ast)
+  entries.into_iter().flatten().collect()
 }
 
 fn gen_dynamic_props<'a>(
@@ -416,52 +488,72 @@ fn gen_dynamic_props<'a>(
   context: &'a CodegenContext<'a>,
 ) -> Option<Expression<'a>> {
   let ast = context.ast;
-  let mut frags = ArenaVec::new_in(ast);
-  for p in props {
-    let mut expr = None;
-    if let Either3::A(p) = p {
-      if !p.is_empty() {
-        frags.push(gen_static_props(p, context, None))
+  let mut frags: Vec<Expression<'a>> = Vec::new();
+  for prop in props {
+    match prop {
+      Either3::A(p) => {
+        if !p.is_empty() {
+          let entries = collect_static_props(p, context);
+          if !entries.is_empty() {
+            frags.push(Expression::new_object_expression(
+              SPAN,
+              ArenaVec::from_iter_in(entries, ast),
+              ast,
+            ));
+          }
+        }
       }
-      continue;
-    } else if let Either3::B(p) = p {
-      let mut properties = ArenaVec::new_in(ast);
-      gen_prop(&mut properties, p, context, false);
-      expr = Some(Expression::new_object_expression(SPAN, properties, ast));
-    } else if let Either3::C(p) = p {
-      let expression = gen_expression(p.value, context, None, false);
-      expr = if p.handler {
-        Some(Expression::new_call_expression(
-          SPAN,
-          Expression::new_identifier(
-            SPAN,
-            Str::from_str_in(context.options.helper("_toHandlers"), ast),
-            ast,
-          ),
-          None,
-          ArenaVec::from_value_in(expression.into(), ast),
-          false,
+      Either3::B(prop) => {
+        let mut properties: Vec<ObjectPropertyKind<'a>> = Vec::new();
+        let model = prop.model;
+        let model_key = if model {
+          Some(prop.key.clone_in(ast.allocator()))
+        } else {
+          None
+        };
+        let model_value = if model {
+          prop
+            .values
+            .first()
+            .map(|value| value.clone_in(ast.allocator()))
+        } else {
+          None
+        };
+        let model_modifiers = if model {
+          prop.model_modifiers.clone()
+        } else {
+          None
+        };
+        properties.push(gen_prop(prop, context, false));
+        if let (Some(key), Some(value)) = (model_key, model_value) {
+          gen_dynamic_model_props(&mut properties, key, value, model_modifiers, context);
+        }
+        frags.push(gen_getter(
+          Expression::new_object_expression(SPAN, ArenaVec::from_iter_in(properties, ast), ast),
           ast,
-        ))
-      } else {
-        Some(expression)
+        ));
+      }
+      Either3::C(prop) => {
+        let expression = gen_expression(prop.value, context, None, false);
+        let expression = if prop.handler {
+          Expression::new_call_expression(
+            SPAN,
+            Expression::new_identifier(
+              SPAN,
+              Str::from_str_in(context.options.helper("_toHandlers"), ast),
+              ast,
+            ),
+            None,
+            ArenaVec::from_value_in(expression.into(), ast),
+            false,
+            ast,
+          )
+        } else {
+          expression
+        };
+        frags.push(gen_getter(expression, ast));
       }
     }
-    frags.push(Expression::new_arrow_function_expression(
-      SPAN,
-      false,
-      None,
-      FormalParameters::boxed(
-        SPAN,
-        FormalParameterKind::ArrowFormalParameters,
-        ArenaVec::new_in(ast),
-        None,
-        ast,
-      ),
-      None,
-      expr.unwrap().into(),
-      ast,
-    ));
   }
   if !frags.is_empty() {
     return Some(Expression::new_array_expression(
@@ -473,71 +565,114 @@ fn gen_dynamic_props<'a>(
   None
 }
 
+fn gen_dynamic_model_props<'a>(
+  properties: &mut Vec<ObjectPropertyKind<'a>>,
+  key: Expression<'a>,
+  value: Expression<'a>,
+  model_modifiers: Option<Vec<String>>,
+  context: &'a CodegenContext<'a>,
+) {
+  let ast = context.ast;
+  let handler_value = gen_model_handler(value, context);
+  if let Expression::StringLiteral(key_lit) = &key {
+    let name = key_lit.value.as_str().unwrap_or_default().to_string();
+    let key_name = format!("onUpdate:{name}");
+    properties.push(ObjectPropertyKind::new_object_property(
+      SPAN,
+      PropertyKey::new_static_identifier(
+        SPAN,
+        Str::from_str_in(&format!("\"{key_name}\""), ast),
+        ast,
+      ),
+      handler_value,
+      false,
+      ast,
+    ));
+    if let Some(model_modifiers) = model_modifiers
+      && !model_modifiers.is_empty()
+    {
+      let modifiers_key = PropertyKey::new_static_identifier(
+        SPAN,
+        Str::from_str_in(&get_modifier_prop_name(&name), ast),
+        ast,
+      );
+      properties.push(ObjectPropertyKind::new_object_property(
+        SPAN,
+        modifiers_key,
+        Expression::ObjectExpression(gen_directive_modifiers(model_modifiers, ast)),
+        false,
+        ast,
+      ));
+    }
+  } else {
+    let update_key = Expression::new_binary_expression(
+      SPAN,
+      Expression::new_string_literal(SPAN, Str::new_const("onUpdate:"), None, ast),
+      BinaryOperator::Addition,
+      gen_expression(key.clone_in(ast.allocator()), context, None, false),
+      ast,
+    );
+    properties.push(ObjectPropertyKind::new_object_property(
+      SPAN,
+      update_key.into(),
+      handler_value,
+      true,
+      ast,
+    ));
+    if let Some(model_modifiers) = model_modifiers
+      && !model_modifiers.is_empty()
+    {
+      let modifiers_key = Expression::new_binary_expression(
+        SPAN,
+        gen_expression(key, context, None, false),
+        BinaryOperator::Addition,
+        Expression::new_string_literal(SPAN, Str::new_const("Modifiers"), None, ast),
+        ast,
+      );
+      properties.push(ObjectPropertyKind::new_object_property(
+        SPAN,
+        modifiers_key.into(),
+        Expression::ObjectExpression(gen_directive_modifiers(model_modifiers, ast)),
+        true,
+        ast,
+      ));
+    }
+  }
+}
+
 fn gen_prop<'a>(
-  properties: &mut oxc_allocator::Vec<'a, ObjectPropertyKind<'a>>,
-  mut prop: IRProp<'a>,
+  prop: IRProp<'a>,
   context: &'a CodegenContext<'a>,
   is_static: bool,
-) {
-  let direct_static_literal = is_direct_static_literal_prop(&prop);
+) -> ObjectPropertyKind<'a> {
   let ast = context.ast;
-  let model = prop.model;
-  let handler = prop.handler;
-  let to_display_string = prop.to_display_string;
+  let direct_static_literal = is_direct_static_literal_prop(&prop);
+  let IRProp {
+    key,
+    to_display_string,
+    modifier,
+    runtime_camelize,
+    handler,
+    handler_modifiers,
+    model: _,
+    model_modifiers: _,
+    values,
+    dynamic: _,
+    normalize,
+  } = prop;
   let Modifiers {
     keys,
     non_keys,
     options,
-  } = prop.handler_modifiers.unwrap_or(Modifiers {
+  } = handler_modifiers.unwrap_or(Modifiers {
     keys: vec![],
     non_keys: vec![],
     options: vec![],
   });
-  let values = mem::take(&mut prop.values);
-
-  let model_modifiers = prop.model_modifiers.take();
-  let model = if model {
-    let mut properties = ArenaVec::new_in(ast);
-    gen_model(
-      None,
-      &mut properties,
-      prop.key.clone_in(ast.allocator()),
-      values[0].clone_in(ast.allocator()),
-      model_modifiers,
-      context,
-    );
-    Some(properties)
-  } else {
-    None
-  };
-
   let value = if handler {
-    gen_event_handler(
-      context, values, &keys, &non_keys, true, /* wrap handlers passed to components */
-    )
+    gen_event_handler(context, values, &keys, &non_keys)
   } else {
-    let mut values = gen_prop_value(values, context);
-    if let Some(normalize) = prop.normalize {
-      values = Expression::new_call_expression(
-        SPAN,
-        Expression::new_identifier(
-          SPAN,
-          Str::from_str_in(
-            context.options.helper(if normalize == "class" {
-              "_normalizeClass"
-            } else {
-              "_normalizeStyle"
-            }),
-            ast,
-          ),
-          ast,
-        ),
-        None,
-        ArenaVec::from_value_in(values.into(), ast),
-        false,
-        ast,
-      );
-    }
+    let mut values = gen_prop_value(values, normalize, context);
     if to_display_string {
       values = Expression::new_call_expression(
         SPAN,
@@ -552,135 +687,32 @@ fn gen_prop<'a>(
         ast,
       );
     }
-    if is_static {
-      if direct_static_literal {
-        values
-      } else {
-        gen_getter(values, ast)
-      }
+    if is_static && !direct_static_literal {
+      gen_getter(values, ast)
     } else {
       values
     }
   };
 
   let key = gen_prop_key(
-    prop.key,
-    prop.runtime_camelize,
-    prop.modifier,
+    key,
+    runtime_camelize,
+    modifier,
     handler,
     options,
     false,
     context,
   );
   let computed = key.is_expression();
-  properties.push(ObjectPropertyKind::new_object_property(
-    SPAN, key, value, computed, ast,
-  ));
-
-  if let Some(model) = model {
-    properties.extend(model);
-  }
+  ObjectPropertyKind::new_object_property(SPAN, key, value, computed, ast)
 }
 
 // Static literal values are safe to emit directly because reading them cannot
-// touch reactive state. Keep handlers, v-model values, and dynamic expressions
-// as getter sources to preserve lazy access and merge semantics.
+// touch reactive state. Listener groups handle function values separately.
 fn is_direct_static_literal_prop(prop: &IRProp) -> bool {
   matches!(prop.key, Expression::StringLiteral(_))
     && !prop.handler
     && !prop.model
     && prop.values.len() == 1
     && is_constant_node(&prop.values[0])
-}
-
-fn gen_model<'a>(
-  handler_groups: Option<&mut IndexMap<String, HandlerGroup<'a>>>,
-  properties: &mut oxc_allocator::Vec<ObjectPropertyKind<'a>>,
-  key: Expression<'a>,
-  value: Expression<'a>,
-  model_modifiers: Option<Vec<String>>,
-  context: &'a CodegenContext<'a>,
-) {
-  let ast = context.ast;
-
-  // modelModifiers prop
-  let is_static = matches!(key, Expression::StringLiteral(_));
-  let modifiers = if let Some(model_modifiers) = model_modifiers
-    && !model_modifiers.is_empty()
-  {
-    let modifers_key = if let Expression::StringLiteral(key) = &key {
-      PropertyKey::new_static_identifier(
-        SPAN,
-        Str::from_str_in(
-          &get_modifier_prop_name(key.value.as_str().unwrap_or_default()),
-          ast,
-        ),
-        ast,
-      )
-    } else {
-      Expression::new_binary_expression(
-        SPAN,
-        gen_expression(key.clone_in(ast.allocator()), context, None, false),
-        BinaryOperator::Addition,
-        Expression::new_string_literal(SPAN, Str::new_const("Modifiers"), None, ast),
-        ast,
-      )
-      .into()
-    };
-    let modifiers_val = Expression::ObjectExpression(gen_directive_modifiers(model_modifiers, ast));
-
-    Some(ObjectPropertyKind::new_object_property(
-      SPAN,
-      modifers_key,
-      modifiers_val,
-      !is_static,
-      ast,
-    ))
-  } else {
-    None
-  };
-
-  // onUpdate:* handler
-  let handler_value = gen_model_handler(value, context);
-  if let Expression::StringLiteral(key) = &key {
-    let key_name = format!("\"onUpdate:{}\"", key.value.as_str().unwrap_or_default());
-    let key_frag =
-      PropertyKey::new_static_identifier(key.span, Str::from_str_in(&key_name, ast), ast);
-    if let Some(handler_groups) = handler_groups {
-      add_handler(
-        handler_groups,
-        properties,
-        key_name,
-        key_frag,
-        handler_value,
-      );
-    } else {
-      properties.push(ObjectPropertyKind::new_object_property(
-        SPAN,
-        key_frag,
-        gen_getter(handler_value, ast),
-        false,
-        ast,
-      ));
-    }
-  } else {
-    properties.push(ObjectPropertyKind::new_object_property(
-      SPAN,
-      Expression::new_binary_expression(
-        SPAN,
-        Expression::new_string_literal(SPAN, Str::new_const("onUpdate:"), None, ast),
-        BinaryOperator::Addition,
-        gen_expression(key, context, None, false),
-        ast,
-      )
-      .into(),
-      handler_value,
-      !is_static,
-      ast,
-    ));
-  };
-
-  if let Some(modifiers) = modifiers {
-    properties.push(modifiers)
-  }
 }

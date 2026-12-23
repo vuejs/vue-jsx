@@ -83,7 +83,7 @@ fn v_show_with_appear() {
   (() => {
   	const _n1 = _createComponent(VaporTransition, {
   		appear: true,
-  		onAppear: () => () => {},
+  		onAppear: () => {},
   		persisted: true
   	}, () => {
   		const _n0 = _t0();

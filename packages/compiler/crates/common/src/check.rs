@@ -465,6 +465,17 @@ pub fn is_event(mut s: &str) -> bool {
       .unwrap_or(false)
 }
 
+// Vue shared `isOn`: `on` followed by a character that is not a lowercase
+// letter (`onClick`, `onUpdate:modelValue`, ...).
+pub fn is_on(s: &str) -> bool {
+  s.starts_with("on")
+    && s
+      .as_bytes()
+      .get(2)
+      .map(|c| !c.is_ascii_lowercase())
+      .unwrap_or(false)
+}
+
 // vdom's `isNativeOn` (`/^on[a-z]/`): native event properties like `onclick`
 // that are set by value (dom property or attribute) rather than through
 // `addEventListener`.

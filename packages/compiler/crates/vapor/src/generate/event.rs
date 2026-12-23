@@ -3,7 +3,6 @@ use oxc_ast::ast::{Expression, ObjectProperty, ObjectPropertyKind, PropertyKey, 
 use std::borrow::Cow;
 
 use common::directive::Modifiers;
-use common::expression::gen_getter;
 
 use oxc_span::SPAN;
 
@@ -64,7 +63,7 @@ pub fn gen_set_event<'a>(
     }));
     Some(Expression::new_object_expression(SPAN, properties, ast))
   };
-  let handler = gen_event_handler(context, vec![value], &keys, &non_keys, false);
+  let handler = gen_event_handler(context, vec![value], &keys, &non_keys);
 
   if delegate {
     // key is static
@@ -113,8 +112,6 @@ pub fn gen_event_handler<'a>(
   values: Vec<Expression<'a>>,
   keys: &[Cow<'a, str>],
   non_keys: &[Cow<'a, str>],
-  // passed as component prop - need additional wrap
-  extra_wrap: bool,
 ) -> Expression<'a> {
   let ast = context.ast;
   let mut values = values
@@ -193,9 +190,6 @@ pub fn gen_event_handler<'a>(
     )
   }
 
-  if extra_wrap {
-    handler_exp = gen_getter(handler_exp, ast)
-  }
   handler_exp
 }
 

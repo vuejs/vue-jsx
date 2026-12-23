@@ -664,3 +664,69 @@ fn dynamically_named_slot_outlet_without_fallback_keeps_create_slot() {
   assert!(code.contains("_createSlot(() => foo)"), "{code}");
   assert!(!code.contains("_createDynamicSlot"), "{code}");
 }
+
+#[test]
+fn slot_reactive_listener_keeps_fixed_keys() {
+  let code = transform(
+    r#"<slot onClick={dynFn} />"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("_createSlotProps("), "{code}");
+  assert!(code.contains("[_listenerGetters]: true"), "{code}");
+  assert!(code.contains("onClick: () => dynFn"), "{code}");
+  assert!(!code.contains("_createDynamicSlotProps"), "{code}");
+}
+
+#[test]
+fn slot_normalized_class_and_style_getters_stay_with_a_listener() {
+  let code = transform(
+    r#"<slot class={c} style={s} onClick={handler} />"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("class: () => _normalizeClass(c)"), "{code}");
+  assert!(code.contains("style: () => _normalizeStyle(s)"), "{code}");
+  assert!(code.contains("onClick: () => handler"), "{code}");
+  assert!(code.contains("[_listenerGetters]: true"), "{code}");
+  assert!(code.contains("_createSlotProps("), "{code}");
+}
+
+#[test]
+fn slot_prop_sequence_expressions_are_parenthesized() {
+  let code = transform(
+    r#"<slot class="base" class={track(), cls} onClick={handler} />"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains(r#"class: () => _normalizeClass(["base", (track(), cls)])"#),
+    "{code}"
+  );
+  assert!(code.contains("onClick: () => handler"), "{code}");
+  assert!(code.contains("[_listenerGetters]: true"), "{code}");
+}
+
+#[test]
+fn slot_sequence_listener_stays_on_fixed_key_path() {
+  let code = transform(
+    r#"<slot onClick={track(), handler} />"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("_createSlotProps("), "{code}");
+  assert!(!code.contains("_createDynamicSlotProps"), "{code}");
+  assert!(code.contains("onClick: (track(), handler)"), "{code}");
+}

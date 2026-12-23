@@ -18,6 +18,7 @@ use crate::ir::component::IRProp;
 use crate::ir::index::SetDynamicPropsIRNode;
 use crate::ir::index::SetPropIRNode;
 use common::check::is_constant_node;
+use common::check::is_on;
 use common::check::is_simple_identifier;
 use indexmap::IndexMap;
 use indexmap::map::Entry;
@@ -92,6 +93,7 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
       key,
       mut values,
       modifier,
+      normalize,
       ..
     },
     tag,
@@ -120,7 +122,7 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
   if resolved_helper.need_key {
     arguments.push(gen_expression(key, context, None, false).into());
   }
-  arguments.push(gen_prop_value(values, context).into());
+  arguments.push(gen_prop_value(values, normalize, context).into());
   if resolved_helper.is_svg {
     arguments.push(Expression::new_boolean_literal(SPAN, true, ast).into());
   }
@@ -683,6 +685,36 @@ fn get_static_prop_key_name(
   }
 }
 
+pub fn get_static_prop_key_name_from_prop(prop: &IRProp, preserve_case: bool) -> String {
+  let key = match &prop.key {
+    Expression::StringLiteral(key) => key.value.as_str().unwrap_or_default(),
+    _ => "",
+  };
+  let options = prop
+    .handler_modifiers
+    .as_ref()
+    .map(|modifiers| modifiers.options.clone())
+    .unwrap_or_default();
+  get_static_prop_key_name(
+    key,
+    prop.modifier,
+    prop.handler,
+    &get_handler_modifier_postfix(&options),
+    preserve_case,
+  )
+}
+
+// a `v-on:evt` handler or a `:onXxx` value; both merge under the listener key
+pub fn is_listener_prop(prop: &IRProp) -> bool {
+  prop.handler
+    || (prop.modifier.is_none()
+      && !prop.model
+      && matches!(
+        &prop.key,
+        Expression::StringLiteral(key) if is_on(key.value.as_str().unwrap_or_default())
+      ))
+}
+
 pub(crate) fn get_handler_modifier_postfix<'a>(options: &[Cow<'a, str>]) -> String {
   if options.is_empty() {
     return String::new();
@@ -848,37 +880,24 @@ pub fn gen_literal_object_props<'a>(
   let mut groups: IndexMap<String, (PropertyKey<'a>, Vec<Expression<'a>>, usize)> = IndexMap::new();
 
   for prop in props {
-    let IRProp {
-      key,
-      values,
-      modifier,
-      handler,
-      handler_modifiers,
-      runtime_camelize,
-      ..
-    } = prop;
-    let options = handler_modifiers
+    let is_listener = is_listener_prop(&prop) && matches!(&prop.key, Expression::StringLiteral(_));
+    let options = prop
+      .handler_modifiers
       .as_ref()
       .map(|modifiers| modifiers.options.clone())
       .unwrap_or_default();
 
-    let value = if handler {
-      let (keys, non_keys) = handler_modifiers
-        .map(|modifiers| (modifiers.keys, modifiers.non_keys))
-        .unwrap_or_default();
-      gen_event_handler(context, values, &keys, &non_keys, false)
-    } else {
-      gen_prop_value(values, context)
-    };
-
-    if handler && let Expression::StringLiteral(key) = key {
-      let key_name = get_static_prop_key_name(
-        key.value.as_str().unwrap_or_default(),
-        modifier,
-        handler,
-        &get_handler_modifier_postfix(&options),
-        !is_component,
-      );
+    if is_listener {
+      let key_name = get_static_prop_key_name_from_prop(&prop, !is_component);
+      let value = if prop.handler {
+        let (keys, non_keys) = prop
+          .handler_modifiers
+          .map(|modifiers| (modifiers.keys, modifiers.non_keys))
+          .unwrap_or_default();
+        gen_event_handler(context, prop.values, &keys, &non_keys)
+      } else {
+        gen_prop_value(prop.values, prop.normalize, context)
+      };
       match groups.entry(key_name) {
         Entry::Occupied(mut entry) => entry.get_mut().1.push(value),
         Entry::Vacant(entry) => {
@@ -886,10 +905,10 @@ pub fn gen_literal_object_props<'a>(
           entries.push(None);
           entry.insert((
             gen_prop_key(
-              Expression::StringLiteral(key),
-              runtime_camelize,
-              modifier,
-              handler,
+              prop.key,
+              prop.runtime_camelize,
+              prop.modifier,
+              prop.handler,
               options,
               !is_component,
               context,
@@ -902,6 +921,24 @@ pub fn gen_literal_object_props<'a>(
       continue;
     }
 
+    let IRProp {
+      key,
+      values,
+      modifier,
+      handler,
+      handler_modifiers,
+      runtime_camelize,
+      normalize,
+      ..
+    } = prop;
+    let value = if handler {
+      let (keys, non_keys) = handler_modifiers
+        .map(|modifiers| (modifiers.keys, modifiers.non_keys))
+        .unwrap_or_default();
+      gen_event_handler(context, values, &keys, &non_keys)
+    } else {
+      gen_prop_value(values, normalize, context)
+    };
     entries.push(Some(ObjectPropertyKind::new_object_property(
       SPAN,
       gen_prop_key(
@@ -1037,21 +1074,50 @@ pub fn gen_prop_key<'a>(
 }
 
 pub fn gen_prop_value<'a>(
-  mut values: Vec<Expression<'a>>,
+  values: Vec<Expression<'a>>,
+  normalize: Option<&'a str>,
   context: &'a CodegenContext<'a>,
 ) -> Expression<'a> {
   let ast = context.ast;
-  if values.len() == 1 {
-    return gen_expression(values.remove(0), context, None, false);
-  }
-  Expression::new_array_expression(
-    SPAN,
-    ArenaVec::from_iter_in(
-      values
-        .into_iter()
-        .map(|value| gen_expression(value, context, None, false).into()),
+  let gen_value = |expr: Expression<'a>| {
+    let needs_parens = matches!(&expr, Expression::SequenceExpression(_));
+    let value = gen_expression(expr, context, None, false);
+    if needs_parens {
+      Expression::new_parenthesized_expression(SPAN, value, ast)
+    } else {
+      value
+    }
+  };
+  let value = if values.len() == 1 {
+    gen_value(values.into_iter().next().unwrap())
+  } else {
+    Expression::new_array_expression(
+      SPAN,
+      ArenaVec::from_iter_in(values.into_iter().map(|value| gen_value(value).into()), ast),
       ast,
-    ),
-    ast,
-  )
+    )
+  };
+  if let Some(normalize) = normalize {
+    Expression::new_call_expression(
+      SPAN,
+      Expression::new_identifier(
+        SPAN,
+        Str::from_str_in(
+          context.options.helper(if normalize == "class" {
+            "_normalizeClass"
+          } else {
+            "_normalizeStyle"
+          }),
+          ast,
+        ),
+        ast,
+      ),
+      None,
+      ArenaVec::from_value_in(value.into(), ast),
+      false,
+      ast,
+    )
+  } else {
+    value
+  }
 }

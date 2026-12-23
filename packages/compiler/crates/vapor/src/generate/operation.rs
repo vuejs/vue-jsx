@@ -142,9 +142,7 @@ pub fn gen_operation<'a>(
     OperationNode::CreateComponent(oper) => {
       gen_create_component(statements, oper, context, context_block)
     }
-    OperationNode::SlotOutlet(oper) => {
-      statements.push(gen_slot_outlet(oper, context, context_block))
-    }
+    OperationNode::SlotOutlet(oper) => gen_slot_outlet(statements, oper, context, context_block),
     OperationNode::GetTextChild(oper) => statements.push(gen_get_text_child(oper, context)),
     OperationNode::Key(oper) => statements.push(gen_key(oper, context, context_block)),
     OperationNode::SetBlockKey(oper) => statements.push(gen_set_block_key(oper, context)),

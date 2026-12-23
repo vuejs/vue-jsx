@@ -446,7 +446,7 @@ fn component() {
   (() => {
   	const _n0 = _createComponent(Comp, {
   		modelValue: () => foo,
-  		"onUpdate:modelValue": () => (_value) => foo = _value
+  		"onUpdate:modelValue": (_value) => foo = _value
   	}, null, true);
   	return _n0;
   })();
@@ -468,7 +468,7 @@ fn component_with_arguments() {
   (() => {
   	const _n0 = _createComponent(Comp, {
   		bar: () => foo,
-  		"onUpdate:bar": () => (_value) => foo = _value
+  		"onUpdate:bar": (_value) => foo = _value
   	}, null, true);
   	return _n0;
   })();
@@ -538,7 +538,7 @@ fn component_should_generate_model_value_modifiers() {
   (() => {
   	const _n0 = _createComponent(Comp, {
   		modelValue: () => foo,
-  		"onUpdate:modelValue": () => (_value) => foo = _value,
+  		"onUpdate:modelValue": (_value) => foo = _value,
   		modelModifiers: {
   			trim: true,
   			"bar-baz": true
@@ -564,10 +564,10 @@ fn component_with_arguments_should_generate_model_modifiers() {
   (() => {
   	const _n0 = _createComponent(Comp, {
   		foo: () => foo,
-  		"onUpdate:foo": () => (_value) => foo = _value,
+  		"onUpdate:foo": (_value) => foo = _value,
   		fooModifiers: { trim: true },
-  		"onUpdate:foo-bar": () => (_value) => bar = _value,
   		"foo-bar": () => bar,
+  		"onUpdate:foo-bar": (_value) => bar = _value,
   		"foo-barModifiers": { number: true }
   	}, null, true);
   	return _n0;
@@ -614,8 +614,10 @@ fn component_v_model_should_merge_with_explicit() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { listenerGetters as _listenerGetters } from "vue";
   (() => {
   	const _n0 = _createComponent(Comp, {
+  		[_listenerGetters]: true,
   		modelValue: () => counter,
   		"onUpdate:modelValue": () => [(_value) => counter = _value, onUpdate]
   	}, null, true);
@@ -639,7 +641,7 @@ fn v_model_after_dynamic_bind_keeps_model_getters() {
   (() => {
   	const _n0 = _createComponent(Comp, { $: [() => obj, {
   		modelValue: () => foo,
-  		"onUpdate:modelValue": () => (_value) => foo = _value,
+  		"onUpdate:modelValue": (_value) => foo = _value,
   		modelModifiers: { trim: true }
   	}] }, null, true);
   	return _n0;
@@ -688,7 +690,7 @@ fn array_args_with_modifiers() {
   (() => {
   	const _n0 = _createComponent(Comp, {
   		modelValue: () => foo,
-  		"onUpdate:modelValue": () => (_value) => foo = _value,
+  		"onUpdate:modelValue": (_value) => foo = _value,
   		modelModifiers: {
   			modify1: true,
   			modify2: true
@@ -714,7 +716,7 @@ fn array_args_with_arg() {
   (() => {
   	const _n0 = _createComponent(Comp, {
   		foo: () => foo,
-  		"onUpdate:foo": () => (_value) => foo = _value,
+  		"onUpdate:foo": (_value) => foo = _value,
   		fooModifiers: {
   			modify1: true,
   			modify2: true
@@ -892,7 +894,7 @@ fn a_typescript_wrapper_on_a_component_target_is_unwrapped() {
   (() => {
   	const _n0 = _createComponent(Comp, {
   		modelValue: () => form.b satisfies string,
-  		"onUpdate:modelValue": () => (_value) => form.b = _value
+  		"onUpdate:modelValue": (_value) => form.b = _value
   	}, null, true);
   	return _n0;
   })();

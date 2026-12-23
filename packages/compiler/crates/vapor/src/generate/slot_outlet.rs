@@ -17,10 +17,11 @@ use crate::ir::component::IRProps;
 use crate::ir::index::{BlockIRNode, SlotOutletIRNode};
 
 pub fn gen_slot_outlet<'a>(
+  statements: &mut oxc_allocator::Vec<'a, Statement<'a>>,
   oper: SlotOutletIRNode<'a>,
   context: &'a CodegenContext<'a>,
   context_block: &'a mut BlockIRNode<'a>,
-) -> Statement<'a> {
+) {
   let ast = context.ast;
   let SlotOutletIRNode {
     id,
@@ -40,7 +41,14 @@ pub fn gen_slot_outlet<'a>(
     "_createSlot"
   };
 
-  Statement::VariableDeclaration(VariableDeclaration::boxed(
+  let has_props = !props.is_empty();
+  let slot_props = if has_props {
+    gen_slot_props(props, context)
+  } else {
+    None
+  };
+
+  statements.push(Statement::VariableDeclaration(VariableDeclaration::boxed(
     SPAN,
     VariableDeclarationKind::Const,
     ArenaVec::from_value_in(
@@ -63,7 +71,7 @@ pub fn gen_slot_outlet<'a>(
           ArenaVec::from_iter_in(
             [
               if matches!(&name, Expression::StringLiteral(name) if name.value == "default")
-                && props.is_empty()
+                && !has_props
                 && fallback.is_none()
                 && flags == 0
               {
@@ -73,10 +81,8 @@ pub fn gen_slot_outlet<'a>(
               } else {
                 Some(gen_getter(gen_expression(name, context, None, false), ast).into())
               },
-              if !props.is_empty()
-                && let Some(props) = gen_slot_props(props, context)
-              {
-                Some(props.into())
+              if let Some(slot_props) = slot_props {
+                Some(slot_props.into())
               } else if fallback.is_some() || flags > 0 {
                 Some(Expression::new_null_literal(SPAN, ast).into())
               } else {
@@ -122,7 +128,7 @@ pub fn gen_slot_outlet<'a>(
     ),
     false,
     ast,
-  ))
+  )));
 }
 
 fn gen_slot_props<'a>(
