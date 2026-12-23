@@ -2400,3 +2400,38 @@ fn passes_bare_template_factory_for_pure_static_blocks_and_guards_slot_edge_case
   assert!(out.contains("label: () => t0.label"), "{out}");
   assert!(out.contains("detail: _t0"), "{out}");
 }
+
+// upstream: `skips markNonStableSlot for built-in component slots`
+#[test]
+fn skips_mark_non_stable_slot_for_built_in_component_slots() {
+  let code = |src: &str| {
+    transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code
+  };
+
+  for src in [
+    "<Transition><div v-if={ok} /></Transition>",
+    r#"<TransitionGroup tag="ul"><li v-for={i in l} key={i} /></TransitionGroup>"#,
+    "<KeepAlive><Component is={view} /></KeepAlive>",
+    r#"<Teleport to="body"><div v-if={ok} /></Teleport>"#,
+    "<Suspense><Async /><template v-slot:fallback><div v-if={ok} /></template></Suspense>",
+  ] {
+    let out = code(src);
+    assert!(!out.contains("_markNonStableSlot"), "{src}: {out}");
+  }
+  // Pure static built-in slot still passes bare template factory
+  let out = code("<Transition><div>hi</div></Transition>");
+  assert!(
+    out.contains("_createComponent(Transition, null, _t0, true)"),
+    "{out}"
+  );
+  // User component non-stable slot still emits markNonStableSlot
+  let out = code("<Comp><div v-if={ok} /></Comp>");
+  assert!(out.contains("_markNonStableSlot"), "{out}");
+}

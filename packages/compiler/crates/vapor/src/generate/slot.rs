@@ -46,6 +46,7 @@ pub fn gen_raw_slots<'a>(
   context: &'a CodegenContext<'a>,
   context_block: &'a mut BlockIRNode<'a>,
   slot_declarations: &mut Vec<String>,
+  emit_non_stable_flag: bool,
 ) -> Option<Expression<'a>> {
   if slots.is_empty() {
     return None;
@@ -69,7 +70,7 @@ pub fn gen_raw_slots<'a>(
         default_slot,
         context,
         context_block,
-        true,
+        emit_non_stable_flag,
         SlotTemplates::Untracked,
       ));
     }
@@ -83,6 +84,7 @@ pub fn gen_raw_slots<'a>(
         if !slots.is_empty() { Some(slots) } else { None },
         slot_declarations,
         SlotTemplates::Tracked(&mut used_slot_templates),
+        emit_non_stable_flag,
       ))
     } else {
       None
@@ -95,6 +97,7 @@ pub fn gen_raw_slots<'a>(
       Some(slots),
       slot_declarations,
       SlotTemplates::Disabled,
+      emit_non_stable_flag,
     ))
   }
 }
@@ -106,6 +109,7 @@ fn gen_static_slots<'a>(
   dynamic_slots: Option<Vec<IRSlots<'a>>>,
   slot_declarations: &mut Vec<String>,
   mut used_slot_templates: SlotTemplates<'_>,
+  emit_non_stable_flag: bool,
 ) -> Expression<'a> {
   let ast = context.ast;
   let mut properties = ArenaVec::new_in(ast);
@@ -124,7 +128,7 @@ fn gen_static_slots<'a>(
         oper,
         context,
         unsafe { &mut *context_block },
-        true,
+        emit_non_stable_flag,
         used_slot_templates.reborrow(),
       ),
       false,
@@ -196,6 +200,7 @@ fn gen_dynamic_slots<'a>(
         None,
         slot_declarations,
         SlotTemplates::Disabled,
+        true,
       )
       .into(),
       Either4::B(slot) => gen_dynamic_slot(
@@ -660,10 +665,10 @@ fn gen_slot_block_with_props<'a>(
   let has_stable_root = mark_slot_root_operations(&mut oper, context);
   let needs_non_stable_mark = emit_non_stable_flag && !has_stable_root;
   // Dynamic slot sources keep rawSlots.$, so runtime stays conservative.
-  let used_slot_templates = if emit_non_stable_flag && has_stable_root {
-    used_slot_templates
-  } else {
+  let used_slot_templates = if needs_non_stable_mark {
     SlotTemplates::Disabled
+  } else {
+    used_slot_templates
   };
   let exit_slot_block = context.enter_slot_block();
   let mut block_fn = context.with_id(

@@ -32,6 +32,7 @@ use crate::ir::component::IRProps;
 use crate::ir::component::IRPropsStatic;
 use crate::ir::index::BlockIRNode;
 use crate::ir::index::CreateComponentIRNode;
+use crate::transform::transform_element::{is_keep_alive_tag, is_transition_host};
 use common::text::to_valid_asset_id;
 
 pub fn gen_create_component<'a>(
@@ -56,6 +57,12 @@ pub fn gen_create_component<'a>(
     wrapper_ns,
     ..
   } = operation;
+
+  let is_built_in = !use_create_element
+    && !asset
+    && (is_transition_host(tag)
+      || is_keep_alive_tag(tag)
+      || matches!(tag, "Teleport" | "VaporTeleport" | "Suspense" | "suspense"));
 
   let tag = if use_create_element {
     Expression::new_string_literal(SPAN, Str::from_str_in(tag, ast), None, ast).into()
@@ -121,6 +128,7 @@ pub fn gen_create_component<'a>(
     context,
     unsafe { &mut *_context_block },
     &mut slot_declarations,
+    !is_built_in,
   );
 
   let mut arguments = ArenaVec::from_value_in(tag, ast);

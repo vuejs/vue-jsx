@@ -109,13 +109,13 @@ fn work_with_v_if() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
+  import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<h1>foo", 3);
   (() => {
-  	const _n3 = _createComponent(VaporTransition, null, _markNonStableSlot(() => {
+  	const _n3 = _createComponent(VaporTransition, null, () => {
   		const _n0 = _createIf(() => show, _t0, null, 129);
   		return _n0;
-  	}), true);
+  	}, true);
   	return _n3;
   })();
   "#);
@@ -137,15 +137,15 @@ fn work_with_v_if_v_else() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
+  import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<h1>1", 3);
   const _t1 = _template("<h2>2", 3);
   const _t2 = _template("<h3>3", 3);
   (() => {
-  	const _n9 = _createComponent(VaporTransition, null, _markNonStableSlot(() => {
+  	const _n9 = _createComponent(VaporTransition, null, () => {
   		const _n0 = _createIf(() => condition == 1, _t0, () => _createIf(() => condition == 2, _t1, _t2, 645), 397);
   		return _n0;
-  	}), true);
+  	}, true);
   	return _n9;
   })();
   "#);
@@ -169,15 +169,15 @@ fn work_with_condition_expression() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createIf as _createIf, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
+  import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<h1>1", 3);
   const _t1 = _template("<h2>2", 3);
   const _t2 = _template("<h3>3", 3);
   (() => {
-  	const _n7 = _createComponent(VaporTransition, null, _markNonStableSlot(() => {
+  	const _n7 = _createComponent(VaporTransition, null, () => {
   		const _n0 = _createIf(() => condition == 1, _t0, () => _createIf(() => condition == 2, _t1, _t2, 641), 397);
   		return _n0;
-  	}), true);
+  	}, true);
   	return _n7;
   })();
   "#);
@@ -223,17 +223,17 @@ fn does_not_inject_persisted_when_v_if_owns_a_v_show_child() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { applyVShow as _applyVShow, createIf as _createIf, markNonStableSlot as _markNonStableSlot, template as _template } from "vue";
+  import { applyVShow as _applyVShow, createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<h1>", 1);
   (() => {
-  	const _n3 = _createComponent(Transition, null, _markNonStableSlot(() => {
+  	const _n3 = _createComponent(Transition, null, () => {
   		const _n0 = _createIf(() => show, () => {
   			const _n2 = _t0();
   			_applyVShow(_n2, () => true);
   			return _n2;
   		}, null, 129);
   		return _n0;
-  	}), true);
+  	}, true);
   	return _n3;
   })();
   "#);
