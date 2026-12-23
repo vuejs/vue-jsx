@@ -11,7 +11,6 @@ use oxc_allocator::{CloneIn, GetAllocator, TakeIn};
 use oxc_span::{GetSpan, SPAN, Span};
 
 use crate::{
-  generate::prop::is_class_toggle,
   ir::{
     component::{IRProp, IRProps, IRPropsDynamicExpression, IRPropsStatic},
     index::{
@@ -318,19 +317,17 @@ pub fn transform_native_element<'a>(
       // shared by these keys.
       let mut native_on_props = vec![];
       let mut has_effect = false;
+      let mut has_class_effect = false;
       let mut has_value_dep = false;
       let class_prop_count = props.iter().filter(|p| is_class_key(&p.key)).count();
       for prop in props {
         let values = &prop.values;
-        // A single class toggle in a list goes through setClass instead of
-        // setClassName: its cached value replaces the flag bits. Keep the
-        // initial write if another prop can also set the class.
-        let class_toggle = class_prop_count == 1
-          && prop.modifier.is_none()
-          && ns == 0
-          && *context.in_v_for.borrow() > 0
-          && matches!(&prop.key, Expression::StringLiteral(key) if key.value == "class")
-          && is_class_toggle(values);
+        let is_class_prop =
+          matches!(&prop.key, Expression::StringLiteral(key) if key.value == "class");
+        // A single class binding goes through setClass instead of setClassName:
+        // its cached value replaces the flag bits. Keep the initial write if
+        // another prop can also set the class.
+        let class_toggle = class_prop_count == 1 && prop.modifier.is_none() && is_class_prop;
         // like vdom, set value after the other props since it can depend on
         // them, e.g. min/max of a range input (#2325, #4024)
         let is_value_prop = tag == "input"
@@ -391,8 +388,11 @@ pub fn transform_native_element<'a>(
           if tag == "select" && is_select_value_key(&prop.key, prop.modifier) {
             context_block.select_value_elements.push(element);
           }
-          let is_effect =
-            !context.is_operation(values.iter().collect()) || (is_value_prop && has_effect);
+          let is_effect = !context.is_operation(values.iter().collect())
+            || (is_value_prop && has_effect)
+            // Keep a static className after a preceding dynamic class.
+            || (has_class_effect
+              && matches!(&prop.key, Expression::StringLiteral(key) if key.value == "className"));
           context.register_effect(
             context_block,
             !is_effect,
@@ -408,6 +408,9 @@ pub fn transform_native_element<'a>(
             Some(Rc::clone(&get_operation_index)),
           );
           has_effect = has_effect || is_effect;
+          if is_class_prop {
+            has_class_effect = is_effect;
+          }
         }
       }
 

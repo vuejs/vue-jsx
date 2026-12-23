@@ -1,4 +1,4 @@
-use oxc_allocator::{ArenaVec, CloneIn, GetAllocator, TakeIn};
+use oxc_allocator::{ArenaVec, CloneIn, GetAllocator};
 use oxc_ast::ast::{
   ArrayExpressionElement, BinaryOperator, ConditionalExpression, Expression, ObjectExpression,
   ObjectPropertyKind, PropertyKey, Statement, Str,
@@ -91,7 +91,7 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
     element,
     prop: IRProp {
       key,
-      mut values,
+      values,
       modifier,
       normalize,
       ..
@@ -111,14 +111,10 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
   } else {
     ""
   };
-  let resolved_helper = get_runtime_helper(tag, is_svg, key_value, modifier);
-  if key_value == "class"
-    && !resolved_helper.is_svg
-    && resolved_helper.name == "_setClass"
-    && let Some(class_name) = gen_set_class_name(element, &mut values, context, class_toggle)
-  {
+  if class_toggle && let Some(class_name) = gen_set_class_name(element, &values, context, is_svg) {
     return class_name;
   }
+  let resolved_helper = get_runtime_helper(tag, is_svg, key_value, modifier);
   if resolved_helper.need_key {
     arguments.push(gen_expression(key, context, None, false).into());
   }
@@ -147,6 +143,7 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
 
 struct ClassNameEntry<'a> {
   class_name: Cow<'a, str>,
+  alt_class_name: Option<Cow<'a, str>>,
   condition: Option<Expression<'a>>,
   negate: bool,
   value: Option<bool>,
@@ -156,84 +153,73 @@ struct ClassNameEntry<'a> {
 // is the largest safe flag set (1 << 30).
 const MAX_CLASS_NAME_ENTRIES: usize = 31;
 
-pub fn is_class_toggle(values: &[Expression]) -> bool {
-  if values.len() != 1 {
-    return false;
-  }
-  match &values[0] {
-    Expression::ObjectExpression(value) => {
-      let mut entries = 0;
-      for prop in &value.properties {
-        let ObjectPropertyKind::ObjectProperty(prop) = prop else {
-          return false;
-        };
-        if prop.key.is_computed() {
-          return false;
-        }
-        let Some(raw_class_name) = (match &prop.key {
-          PropertyKey::StaticIdentifier(key) => Some(key.name.as_str()),
-          PropertyKey::StaticStringLiteral(key) => Some(key.value.as_str().unwrap_or_default()),
-          _ => None,
-        }) else {
-          return false;
-        };
-        if normalize_class(Cow::Borrowed(raw_class_name)).is_empty() {
-          continue;
-        }
-        if matches!(&prop.value, Expression::BooleanLiteral(_)) {
-          return false;
-        }
-        entries += 1;
-        if entries > 1 {
-          return false;
-        }
-      }
-      entries == 1
-    }
-    Expression::ConditionalExpression(value) => {
-      let consequent = get_text_like_value(&value.consequent).map(normalize_class);
-      let alternate = get_text_like_value(&value.alternate).map(normalize_class);
-      let consequent_is_empty = consequent.as_ref().is_some_and(|c| c.is_empty());
-      let alternate_is_empty = alternate.as_ref().is_some_and(|a| a.is_empty());
-      (consequent.is_some() && alternate_is_empty) || (alternate.is_some() && consequent_is_empty)
-    }
-    _ => false,
-  }
-}
-
 fn gen_set_class_name<'a>(
   element: i32,
-  values: &mut Vec<Expression<'a>>,
+  values: &[Expression<'a>],
   context: &'a CodegenContext<'a>,
-  class_toggle: bool,
+  is_svg: bool,
 ) -> Option<Statement<'a>> {
   let ast = context.ast;
-  let (prefix, suffix, mut entries) = resolve_class_name(values, context)?;
+  let (prefix, suffix, entries) = resolve_class_name(values, context)?;
 
-  if class_toggle && entries.len() == 1 && entries[0].condition.is_some() {
-    let entry = entries.remove(0);
-    let condition = entry.condition.unwrap();
-    let class_literal = Expression::new_string_literal(
-      SPAN,
-      Str::from_str_in(entry.class_name.as_ref(), ast),
-      None,
-      ast,
-    );
-    // `undefined` removes the class attribute when the toggle turns off, so the
-    // DOM matches vue-jsx's vdom where an empty class normalizes to null.
-    let no_class = Expression::new_identifier(SPAN, "void 0", ast);
-    let (consequent, alternate) = if entry.negate {
-      (no_class, class_literal)
+  let mut dynamic_index = None;
+  let mut dynamic_count = 0;
+  for (index, entry) in entries.iter().enumerate() {
+    if entry.condition.is_some() {
+      dynamic_index = Some(index);
+      dynamic_count += 1;
+    }
+  }
+
+  if dynamic_count <= 1 {
+    let mut before = prefix;
+    let mut after = Cow::Borrowed("");
+    let mut dynamic_entry = None;
+    for (index, entry) in entries.into_iter().enumerate() {
+      if entry.condition.is_some() {
+        dynamic_entry = Some(entry);
+        continue;
+      }
+      if entry.value == Some(true) {
+        if dynamic_count == 0 || index < dynamic_index.unwrap() {
+          before = append_class(before, entry.class_name);
+        } else {
+          after = append_class(after, entry.class_name);
+        }
+      }
+    }
+    after = append_class(after, suffix);
+
+    let value = if let Some(entry) = dynamic_entry {
+      let when_true = append_class(
+        append_class(before.clone(), entry.class_name.clone()),
+        after.clone(),
+      );
+      let when_false = append_class(
+        append_class(before, entry.alt_class_name.unwrap_or(Cow::Borrowed(""))),
+        after,
+      );
+      let (consequent, alternate) = if entry.negate {
+        (
+          class_value_expression(when_false, context),
+          class_value_expression(when_true, context),
+        )
+      } else {
+        (
+          class_value_expression(when_true, context),
+          class_value_expression(when_false, context),
+        )
+      };
+      Expression::new_conditional_expression(
+        SPAN,
+        gen_expression(entry.condition.unwrap(), context, None, false),
+        consequent,
+        alternate,
+        ast,
+      )
     } else {
-      (class_literal, no_class)
+      class_value_expression(append_class(before, after), context)
     };
-    let value = Expression::new_conditional_expression(
-      SPAN,
-      gen_expression(condition, context, None, false),
-      consequent,
-      alternate,
-      ast,
-    );
     return Some(Statement::new_expression_statement(
       SPAN,
       Expression::new_call_expression(
@@ -249,7 +235,7 @@ fn gen_set_class_name<'a>(
             Expression::new_identifier(SPAN, Str::from_str_in(&format!("_n{}", element), ast), ast)
               .into(),
             value.into(),
-            Expression::new_boolean_literal(SPAN, false, ast).into(),
+            Expression::new_boolean_literal(SPAN, is_svg, ast).into(),
             Expression::new_boolean_literal(SPAN, true, ast).into(),
           ],
           ast,
@@ -261,31 +247,53 @@ fn gen_set_class_name<'a>(
     ));
   }
 
-  let mut class_fragments: oxc_allocator::Vec<ArrayExpressionElement> = ArenaVec::new_in(ast);
-  let entries_len = entries.len();
-  for entry in entries.iter() {
-    class_fragments.push(
+  if is_svg {
+    return None;
+  }
+
+  let mut prefix = prefix;
+  let mut suffix = suffix;
+  let mut active_entries: Vec<ClassNameEntry<'a>> = Vec::new();
+  for entry in entries {
+    if entry.alt_class_name.is_some() {
+      return None;
+    }
+    if entry.value != Some(false) {
+      active_entries.push(entry);
+    }
+  }
+  while let Some(first) = active_entries.first()
+    && first.value == Some(true)
+  {
+    let entry = active_entries.remove(0);
+    prefix = append_class(prefix, entry.class_name);
+  }
+  let mut trailing = Cow::Borrowed("");
+  while let Some(last) = active_entries.last()
+    && last.value == Some(true)
+  {
+    let entry = active_entries.pop().unwrap();
+    trailing = append_class(entry.class_name, trailing);
+  }
+  suffix = append_class(trailing, suffix);
+
+  if active_entries.len() > MAX_CLASS_NAME_ENTRIES {
+    return None;
+  }
+
+  let class_fragments: oxc_allocator::Vec<ArrayExpressionElement> = ArenaVec::from_iter_in(
+    active_entries.iter().map(|entry| {
       Expression::new_string_literal(
         SPAN,
-        if prefix.is_empty() && entries_len == 1 {
-          Str::from_str_in(entry.class_name.as_ref(), ast)
-        } else {
-          Str::from_str_in(format!(" {}", entry.class_name).as_ref(), ast)
-        },
+        Str::from_str_in(&format!(" {}", entry.class_name), ast),
         None,
         ast,
       )
-      .into(),
-    );
-  }
-
-  let fragments = if entries_len == 1 {
-    class_fragments.remove(0).into_expression()
-  } else {
-    Expression::new_array_expression(SPAN, class_fragments, ast)
-  };
-
-  let flags = gen_class_flags(entries, context);
+      .into()
+    }),
+    ast,
+  );
+  let flags = gen_class_flags(active_entries, context);
 
   Some(Statement::new_expression_statement(
     SPAN,
@@ -304,7 +312,7 @@ fn gen_set_class_name<'a>(
               .into(),
           ),
           Some(flags.into()),
-          Some(fragments.into()),
+          Some(Expression::new_array_expression(SPAN, class_fragments, ast).into()),
           if !prefix.is_empty() {
             Some(
               Expression::new_string_literal(SPAN, Str::from_str_in(&prefix, ast), None, ast)
@@ -335,8 +343,22 @@ fn gen_set_class_name<'a>(
   ))
 }
 
+fn class_value_expression<'a>(
+  value: Cow<'a, str>,
+  context: &'a CodegenContext<'a>,
+) -> Expression<'a> {
+  let ast = context.ast;
+  if value.is_empty() {
+    // `undefined` removes the class attribute when a toggle turns off, so the
+    // DOM matches vue-jsx's vdom where an empty class normalizes to null.
+    Expression::new_identifier(SPAN, "void 0", ast)
+  } else {
+    Expression::new_string_literal(SPAN, Str::from_str_in(value.as_ref(), ast), None, ast)
+  }
+}
+
 fn resolve_class_name<'a>(
-  values: &mut Vec<Expression<'a>>,
+  values: &[Expression<'a>],
   context: &'a CodegenContext<'a>,
 ) -> Option<(Cow<'a, str>, Cow<'a, str>, Vec<ClassNameEntry<'a>>)> {
   let mut prefix = Cow::Borrowed("");
@@ -345,7 +367,7 @@ fn resolve_class_name<'a>(
   let mut saw_dynamic = false;
   let mut saw_suffix = false;
 
-  for value in values.iter_mut() {
+  for value in values {
     if let Some(static_value) = get_text_like_value(value) {
       let normalized = normalize_class(static_value);
       if !normalized.is_empty() {
@@ -379,19 +401,20 @@ fn resolve_class_name<'a>(
     }
   }
 
-  if entries.len() <= MAX_CLASS_NAME_ENTRIES {
-    Some((prefix, suffix, entries))
-  } else {
+  if entries.is_empty() {
     None
+  } else {
+    Some((prefix, suffix, entries))
   }
 }
 
 fn resolve_object_class_name<'a>(
-  value: &mut ObjectExpression<'a>,
+  value: &ObjectExpression<'a>,
   entries: &mut Vec<ClassNameEntry<'a>>,
   context: &'a CodegenContext<'a>,
 ) -> bool {
-  for prop in value.properties.iter_mut() {
+  let mut seen = (value.properties.len() > 1).then(rustc_hash::FxHashSet::default);
+  for prop in &value.properties {
     if let ObjectPropertyKind::ObjectProperty(prop) = prop {
       if prop.key.is_computed() {
         return false;
@@ -404,6 +427,13 @@ fn resolve_object_class_name<'a>(
       }) else {
         return false;
       };
+
+      // Let object enumeration handle integer key ordering and duplicate keys.
+      if let Some(seen) = &mut seen
+        && (is_integer_key(raw_class_name) || !seen.insert(raw_class_name.to_string()))
+      {
+        return false;
+      }
 
       let class_name = normalize_class(Cow::Borrowed(raw_class_name));
       // Empty normalized keys contribute no class and no flag bit.
@@ -420,6 +450,7 @@ fn resolve_object_class_name<'a>(
       };
       entries.push(ClassNameEntry {
         class_name,
+        alt_class_name: None,
         condition,
         negate: false,
         value,
@@ -432,42 +463,73 @@ fn resolve_object_class_name<'a>(
 }
 
 fn resolve_condition_class_name<'a>(
-  value: &mut ConditionalExpression<'a>,
+  value: &ConditionalExpression<'a>,
   entries: &mut Vec<ClassNameEntry<'a>>,
   context: &'a CodegenContext<'a>,
 ) -> bool {
-  let consequent = get_text_like_value(&value.consequent).map(normalize_class);
-  let alternate = get_text_like_value(&value.alternate).map(normalize_class);
-  let consequent_is_empty = consequent
-    .as_ref()
-    .is_some_and(|consequent| consequent.is_empty());
-  let alternate_is_empty = alternate
-    .as_ref()
-    .is_some_and(|alternate| alternate.is_empty());
+  let consequent = get_string_class_value(&value.consequent);
+  let alternate = get_string_class_value(&value.alternate);
 
-  if let Some(consequent) = consequent
-    && alternate_is_empty
-  {
+  let (Some(consequent), Some(alternate)) = (consequent, alternate) else {
+    return false;
+  };
+  if consequent.is_empty() && alternate.is_empty() {
+    return false;
+  }
+
+  let condition = Some(value.test.clone_in(context.ast.allocator()));
+  if !consequent.is_empty() && alternate.is_empty() {
     entries.push(ClassNameEntry {
       class_name: consequent,
-      condition: Some(value.test.take_in(&context.ast.allocator())),
+      alt_class_name: None,
+      condition,
       negate: false,
       value: None,
     });
-    true
-  } else if let Some(alternate) = alternate
-    && consequent_is_empty
-  {
+  } else if !alternate.is_empty() && consequent.is_empty() {
     entries.push(ClassNameEntry {
       class_name: alternate,
-      condition: Some(value.test.take_in(&context.ast.allocator())),
+      alt_class_name: None,
+      condition,
       negate: true,
       value: None,
     });
-    true
   } else {
-    false
+    entries.push(ClassNameEntry {
+      class_name: consequent,
+      alt_class_name: Some(alternate),
+      condition,
+      negate: false,
+      value: None,
+    });
   }
+  true
+}
+
+fn get_string_class_value<'a>(node: &Expression<'a>) -> Option<Cow<'a, str>> {
+  match node.without_parentheses().get_inner_expression() {
+    Expression::StringLiteral(node) => Some(normalize_class(Cow::Borrowed(
+      node.value.as_str().unwrap_or_default(),
+    ))),
+    Expression::TemplateLiteral(node) if node.expressions.is_empty() => {
+      let cooked = node
+        .quasis
+        .first()
+        .and_then(|quasi| quasi.value.cooked.as_ref())
+        .and_then(|cooked| cooked.as_str())
+        .unwrap_or_default();
+      Some(normalize_class(Cow::Owned(cooked.to_string())))
+    }
+    Expression::NullLiteral(_) => Some(Cow::Borrowed("")),
+    Expression::BooleanLiteral(node) if !node.value => Some(Cow::Borrowed("")),
+    _ => None,
+  }
+}
+
+fn is_integer_key(key: &str) -> bool {
+  !key.is_empty()
+    && key.bytes().all(|b| b.is_ascii_digit())
+    && (key == "0" || !key.starts_with('0'))
 }
 
 fn normalize_class<'a>(base: Cow<'a, str>) -> Cow<'a, str> {

@@ -798,11 +798,11 @@ fn simple_object_class_name_helper() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setClassName(_n0, isActive ? 1 : 0, "active"));
+  	_renderEffect(() => _setClass(_n0, isActive ? "active" : void 0, false, true));
   	return _n0;
   })();
   "#);
@@ -819,11 +819,11 @@ fn ternary_string_class_name_helper() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setClassName(_n0, selected === row.id ? 1 : 0, "danger"));
+  	_renderEffect(() => _setClass(_n0, selected === row.id ? "danger" : void 0, false, true));
   	return _n0;
   })();
   "#);
@@ -840,20 +840,21 @@ fn reverse_ternary_string_class_name_helper() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setClassName(_n0, selected === row.id ? 0 : 1, "danger"));
+  	_renderEffect(() => _setClass(_n0, selected === row.id ? void 0 : "danger", false, true));
   	return _n0;
   })();
   "#);
 
-  assert!(code.contains(r#"_setClassName(_n0, selected === row.id ? 0 : 1, "danger")"#));
+  assert!(code.contains(r#"_setClass(_n0, selected === row.id ? void 0 : "danger", false, true)"#));
+  assert!(!code.contains("_setClassName"));
 }
 
 #[test]
-fn static_class_after_conditional_uses_class_name_helper_with_suffix() {
+fn static_class_after_conditional_uses_set_class_ternary_with_suffix() {
   let code = transform(
     r#"<div class={selected === row.id ? 'danger' : ''} class="foo" />"#,
     Some(TransformOptions {
@@ -863,20 +864,23 @@ fn static_class_after_conditional_uses_class_name_helper_with_suffix() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setClassName(_n0, selected === row.id ? 1 : 0, "danger", "", "foo"));
+  	_renderEffect(() => _setClass(_n0, selected === row.id ? "danger foo" : "foo", false, true));
   	return _n0;
   })();
   "#);
 
-  assert!(code.contains(r#"_setClassName(_n0, selected === row.id ? 1 : 0, "danger", "", "foo")"#));
+  assert!(
+    code.contains(r#"_setClass(_n0, selected === row.id ? "danger foo" : "foo", false, true)"#)
+  );
+  assert!(!code.contains("_setClassName"));
 }
 
 #[test]
-fn static_class_with_simple_object_class_name_helper() {
+fn static_class_with_simple_object_uses_set_class_ternary() {
   let code = transform(
     r#"<div class="foo" class={{ bar: isBar }} />"#,
     Some(TransformOptions {
@@ -886,22 +890,22 @@ fn static_class_with_simple_object_class_name_helper() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setClassName(_n0, isBar ? 1 : 0, " bar", "foo"));
+  	_renderEffect(() => _setClass(_n0, isBar ? "foo bar" : "foo", false, true));
   	return _n0;
   })();
   "#);
 
-  assert!(code.contains(r#"_setClassName(_n0, isBar ? 1 : 0"#));
-  assert!(code.contains(r#"" bar", "foo""#));
+  assert!(code.contains(r#"_setClass(_n0, isBar ? "foo bar" : "foo", false, true)"#));
+  assert!(!code.contains("_setClassName"));
   assert!(!code.contains("{ bar:"));
 }
 
 #[test]
-fn static_class_in_reverse_order_uses_class_name_helper_with_suffix() {
+fn static_class_in_reverse_order_uses_set_class_ternary_with_suffix() {
   let code = transform(
     r#"<div class={{ bar: isBar }} class="foo" />"#,
     Some(TransformOptions {
@@ -911,16 +915,17 @@ fn static_class_in_reverse_order_uses_class_name_helper_with_suffix() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setClassName(_n0, isBar ? 1 : 0, "bar", "", "foo"));
+  	_renderEffect(() => _setClass(_n0, isBar ? "bar foo" : "foo", false, true));
   	return _n0;
   })();
   "#);
 
-  assert!(code.contains(r#"_setClassName(_n0, isBar ? 1 : 0, "bar", "", "foo")"#));
+  assert!(code.contains(r#"_setClass(_n0, isBar ? "bar foo" : "foo", false, true)"#));
+  assert!(!code.contains("_setClassName"));
 }
 
 #[test]
@@ -1008,17 +1013,17 @@ fn object_class_with_multi_token_key() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setClassName(_n0, isActive ? 1 : 0, "foo bar"));
+  	_renderEffect(() => _setClass(_n0, isActive ? "foo bar" : void 0, false, true));
   	return _n0;
   })();
   "#);
 
-  assert!(code.contains(r#"_setClassName(_n0, isActive ? 1 : 0"#));
-  assert!(code.contains(r#""foo bar""#));
+  assert!(code.contains(r#"_setClass(_n0, isActive ? "foo bar" : void 0, false, true)"#));
+  assert!(!code.contains("_setClassName"));
   assert!(!code.contains("'foo bar':"));
 }
 
@@ -1033,17 +1038,17 @@ fn static_class_with_overlapping_object_class() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setClassName(_n0, isBar ? 1 : 0, " bar", "bar"));
+  	_renderEffect(() => _setClass(_n0, isBar ? "bar bar" : "bar", false, true));
   	return _n0;
   })();
   "#);
 
-  assert!(code.contains(r#"_setClassName(_n0, isBar ? 1 : 0"#));
-  assert!(code.contains(r#"" bar", "bar""#));
+  assert!(code.contains(r#"_setClass(_n0, isBar ? "bar bar" : "bar", false, true)"#));
+  assert!(!code.contains("_setClassName"));
   assert!(!code.contains("{ bar:"));
 }
 
@@ -1058,17 +1063,17 @@ fn static_class_with_overlapping_multi_token_object_class() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setClassName(_n0, isActive ? 1 : 0, " foo bar", "foo"));
+  	_renderEffect(() => _setClass(_n0, isActive ? "foo foo bar" : "foo", false, true));
   	return _n0;
   })();
   "#);
 
-  assert!(code.contains(r#"_setClassName(_n0, isActive ? 1 : 0"#));
-  assert!(code.contains(r#"" foo bar", "foo""#));
+  assert!(code.contains(r#"_setClass(_n0, isActive ? "foo foo bar" : "foo", false, true)"#));
+  assert!(!code.contains("_setClassName"));
   assert!(!code.contains("'foo bar':"));
 }
 
@@ -1083,16 +1088,17 @@ fn class_name_helper_normalizes_static_and_string_class_values() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setClassName(_n0, ok ? 1 : 0, " baz", "foo bar"));
+  	_renderEffect(() => _setClass(_n0, ok ? "foo bar baz" : "foo bar", false, true));
   	return _n0;
   })();
   "#);
 
-  assert!(code.contains(r#"_setClassName(_n0, ok ? 1 : 0, " baz", "foo bar")"#));
+  assert!(code.contains(r#"_setClass(_n0, ok ? "foo bar baz" : "foo bar", false, true)"#));
+  assert!(!code.contains("_setClassName"));
 }
 
 #[test]
@@ -1649,9 +1655,23 @@ fn uses_the_svg_class_helper_for_object_class_bindings_on_svg_anchors() {
   )
   .code;
   assert!(
-    code.contains("_setClass(_n0, { active: flag }, true)"),
+    code.contains(r#"_setClass(_n0, flag ? "active" : void 0, true, true)"#),
     "{code}"
   );
+  assert!(!code.contains("_setClassName"), "{code}");
+
+  let code = transform(
+    "<svg><a class={{ active: flag, done: ok }} /></svg>",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("_setClass(_n0, {"), "{code}");
+  assert!(code.contains("active: flag"), "{code}");
+  assert!(code.contains("done: ok"), "{code}");
+  assert!(code.contains("}, true)"), "{code}");
   assert!(!code.contains("_setClassName"), "{code}");
 }
 
@@ -1826,4 +1846,86 @@ fn camel_case_dom_prop_number_literals_keep_their_type() {
     code.contains(r#"_setProp(_n0, "defaultSelected", 0)"#),
     "{code}"
   );
+}
+
+// upstream: `single-key two-branch ternary class folds static prefix and suffix`
+#[test]
+fn single_key_two_branch_ternary_class_folds_static_prefix_and_suffix() {
+  let code = transform(
+    r#"<div class="btn" class={primary ? 'btn-a' : 'btn-b'} />"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains(r#"_setClass(_n0, primary ? "btn btn-a" : "btn btn-b", false, true)"#),
+    "{code}"
+  );
+  assert!(!code.contains("_setClassName"), "{code}");
+}
+
+// upstream: `multi-key className folds leading/trailing static booleans and skips false`
+#[test]
+fn multi_key_class_name_folds_leading_trailing_static_booleans_and_skips_false() {
+  let code = transform(
+    r#"<div class="base" class={{ fixed: true, a: x, skip: false, b: y, tail: true }} />"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains(
+      r#"_setClassName(_n0, (x ? 1 : 0) | (y ? 2 : 0), [" a", " b"], "base fixed", "tail")"#
+    ),
+    "{code}"
+  );
+}
+
+// upstream: object enumeration handles integer and duplicate keys
+#[test]
+fn class_name_falls_back_to_object_for_integer_and_duplicate_keys() {
+  for src in [
+    r#"<div class={{ 0: a, foo: b }} />"#,
+    r#"<div class={{ foo: a, foo: b }} />"#,
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert!(code.contains("_setClass("), "{src}: {code}");
+    assert!(!code.contains("_setClassName"), "{src}: {code}");
+  }
+}
+
+// upstream: `preserves className after an initially inactive class`
+#[test]
+fn static_class_name_after_dynamic_class_keeps_order() {
+  for src in [
+    r#"<div class={cls} className="foo" />"#,
+    r#"<div class={{ active: ok, foo: bar }} className="foo" />"#,
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    let class_pos = code
+      .find("_setClass")
+      .unwrap_or_else(|| panic!("{src}: {code}"));
+    let prop_pos = code
+      .find(r#"_setProp(_n0, "className", "foo")"#)
+      .unwrap_or_else(|| panic!("{src}: {code}"));
+    assert!(class_pos < prop_pos, "{src}: {code}");
+  }
 }

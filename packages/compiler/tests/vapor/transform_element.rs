@@ -1120,11 +1120,11 @@ fn props_merging_class() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { renderEffect as _renderEffect, setClassName as _setClassName, template as _template } from "vue";
+  import { renderEffect as _renderEffect, setClass as _setClass, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setClassName(_n0, isBar ? 1 : 0, " bar", "foo"));
+  	_renderEffect(() => _setClass(_n0, isBar ? "foo bar" : "foo", false, true));
   	return _n0;
   })();
   "#);

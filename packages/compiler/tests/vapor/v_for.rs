@@ -1394,7 +1394,6 @@ fn single_class_toggle_in_a_list_uses_set_class() {
     "<li v-for={row in rows} key={row.id} class={row.cls}></li>",
     "<li v-for={row in rows} key={row.id} class={{ [row.cls]: row.active }}></li>",
     "<li v-for={row in rows} key={row.id} class={{ active: row.active, done: row.done }}></li>",
-    "<li v-for={row in rows} key={row.id} class={row.active ? 'yes' : 'no'}></li>",
     "<li v-for={row in rows} key={row.id} class={{ active: row.active }} className={row.name}></li>",
   ] {
     let code = transform(
@@ -1408,4 +1407,19 @@ fn single_class_toggle_in_a_list_uses_set_class() {
     assert!(!code.contains("void 0"), "{src}: {code}");
     assert!(!code.contains(", false, true)"), "{src}: {code}");
   }
+
+  // a two-branch ternary still folds into a setClass ternary
+  let code = transform(
+    "<li v-for={row in rows} key={row.id} class={row.active ? 'yes' : 'no'}></li>",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains(r#"_setClass(_n2, _for_item0.value.active ? "yes" : "no", false, true)"#),
+    "{code}"
+  );
+  assert!(!code.contains("_setClassName"), "{code}");
 }
