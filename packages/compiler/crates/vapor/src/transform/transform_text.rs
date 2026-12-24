@@ -11,7 +11,10 @@ use crate::{
   ir::index::{
     BlockIRNode, DynamicFlag, GetTextChildIRNode, IfIRNode, OperationNode, SetNodesIRNode,
   },
-  transform::{TransformContext, v_if::encode_if_block_shape},
+  transform::{
+    TransformContext,
+    v_if::{can_skip_if_branch_scope, is_multi_root_block},
+  },
 };
 
 use common::{
@@ -19,7 +22,6 @@ use common::{
   check::is_constant_node,
   directive::Directives,
   html_nesting::is_foster_parenting_tag,
-  patch_flag::VaporBlockShape,
   text::{escape_html, get_text_like_value, is_empty_text, is_text_like, resolve_jsx_text},
 };
 
@@ -519,9 +521,12 @@ pub fn process_conditional_expression<'a>(
 
     let mut operation = IfIRNode {
       id,
-      block_shape: encode_if_block_shape(&block, None, allow_no_scope),
+      positive_multi_root: is_multi_root_block(&block),
+      positive_no_scope: allow_no_scope && can_skip_if_branch_scope(&block),
+      negative_multi_root: false,
+      negative_no_scope: false,
       positive: block,
-      index: context.next_if_index(1),
+      index: 0,
       once: in_v_once || is_const_test,
       condition: test,
       negative: None,
@@ -578,11 +583,14 @@ fn set_negative<'a>(
     let test = &mut unsafe { &mut *node }.test;
     let mut negative = IfIRNode {
       id: -1,
-      block_shape: VaporBlockShape::Empty as i32,
+      positive_multi_root: is_multi_root_block(&block),
+      positive_no_scope: allow_no_scope && can_skip_if_branch_scope(&block),
+      negative_multi_root: false,
+      negative_no_scope: false,
       once: *context.in_v_once.borrow() || is_constant_node(test),
       condition: test.take_in(&context.allocator),
       positive: block,
-      index: context.next_if_index(1),
+      index: 0,
       negative: None,
       anchor: None,
       append_index: None,
@@ -611,17 +619,11 @@ fn set_negative<'a>(
     );
     context.transform_node(Some(context_block), Some(parent_node));
     let block = exit_block();
+    operation.negative_multi_root = is_multi_root_block(&block);
+    operation.negative_no_scope = allow_no_scope && can_skip_if_branch_scope(&block);
     operation.negative = Some(Box::new(Either::A(block)));
   }
 
-  if let Some(negative) = operation.negative.as_mut()
-    && let Either::B(negative) = negative.as_mut()
-  {
-    negative.block_shape = encode_if_block_shape(&negative.positive, None, allow_no_scope)
-  }
-  operation.block_shape = encode_if_block_shape(
-    &operation.positive,
-    operation.negative.as_deref(),
-    allow_no_scope,
-  )
+  operation.positive_multi_root = is_multi_root_block(&operation.positive);
+  operation.positive_no_scope = allow_no_scope && can_skip_if_branch_scope(&operation.positive);
 }

@@ -1,100 +1,263 @@
 use common::expression::gen_getter;
-use common::patch_flag::VaporBlockShape;
 use common::patch_flag::VaporIfFlags;
 use napi::Either;
-use oxc_allocator::{ArenaVec, GetAllocator, TakeIn};
+use oxc_allocator::ArenaVec;
 use oxc_ast::ast::{
-  BindingPattern, Expression, FormalParameterKind, FormalParameters, Statement, Str,
+  ArrowFunctionBody, BinaryOperator, BindingPattern, Expression, FormalParameter,
+  FormalParameterKind, FormalParameters, FunctionBody, Statement, Str, SwitchCase,
   VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 
 use oxc_span::SPAN;
 
 use crate::generate::CodegenContext;
-use crate::generate::block::{SlotTemplates, gen_block};
+use crate::generate::block::{
+  SlotTemplates, gen_block, gen_block_content, get_single_template_factory,
+};
 use crate::generate::expression::gen_expression;
-use crate::ir::index::BlockIRNode;
-use crate::ir::index::IfIRNode;
-use crate::transform::v_if::is_long_if_chain;
+use crate::ir::index::{BlockIRNode, IfIRNode};
 
 pub fn gen_if<'a>(
   oper: IfIRNode<'a>,
   context: &'a CodegenContext<'a>,
   context_block: &'a mut BlockIRNode<'a>,
-  is_nested: bool,
 ) -> Statement<'a> {
-  if !is_nested && is_long_if_chain(&oper) {
-    return gen_if_chain(oper, context, context_block);
-  }
   let ast = context.ast;
   let IfIRNode {
     id,
     condition,
     positive,
     negative,
+    positive_multi_root,
+    positive_no_scope,
+    negative_multi_root,
+    negative_no_scope,
     once,
-    index,
-    block_shape,
     slot_root,
+    index,
     ..
   } = oper;
-  let flags = gen_if_flags(
-    block_shape,
-    once,
-    slot_root,
-    if negative.is_some() || is_nested {
-      Some(index)
+
+  let context_block_ptr = context_block as *mut BlockIRNode;
+
+  let (selector, render, flags, no_scope_mask, multi_root_mask) = if negative.is_none() {
+    let selector = gen_getter(gen_expression(condition, context, None, false), ast);
+    let render = gen_block(
+      positive,
+      context,
+      unsafe { &mut *context_block_ptr },
+      ArenaVec::new_in(ast),
+      SlotTemplates::Untracked,
+    );
+    let flags = gen_if_flags(false, once, slot_root, None);
+    let no_scope_mask = if positive_no_scope {
+      Some(Expression::new_numeric_literal(SPAN, 1.0, None, ast))
     } else {
       None
-    },
-  );
+    };
+    let multi_root_mask = if positive_multi_root {
+      Some(Expression::new_numeric_literal(SPAN, 1.0, None, ast))
+    } else {
+      None
+    };
+    (selector, render, flags, no_scope_mask, multi_root_mask)
+  } else {
+    // Multi-branch chain (`v-if / v-else` or `v-if / v-else-if`):
+    // `select` returns `0..N-1` for matching branches, or `~N` when no branch
+    // matches (without `v-else`).
+    let mut conditions = vec![condition];
+    let mut branches = vec![positive];
+    let mut no_scope_bits = vec![positive_no_scope];
+    let mut multi_root_bits = vec![positive_multi_root];
+    let mut has_else = false;
+    let mut slot_root_any = slot_root;
+    let mut tail_negative_multi_root = negative_multi_root;
+    let mut tail_negative_no_scope = negative_no_scope;
+    let mut negative = negative;
 
-  let condition_expr = gen_getter(gen_expression(condition, context, None, false), ast);
-
-  let _context_block = context_block as *mut BlockIRNode;
-  let positive_arg = gen_block(
-    positive,
-    context,
-    unsafe { &mut *_context_block },
-    ArenaVec::new_in(ast),
-    SlotTemplates::Untracked,
-  );
-
-  let mut negative_arg = None;
-  if let Some(negative) = negative {
-    let negative = *negative;
-    negative_arg = Some(match negative {
-      Either::A(negative) => gen_block(
-        negative,
-        context,
-        context_block,
-        ArenaVec::new_in(ast),
-        SlotTemplates::Untracked,
-      ),
-      Either::B(negative) => {
-        // `is_nested` makes `gen_if` return a single expression statement
-        let Statement::ExpressionStatement(mut stmt) =
-          gen_if(negative, context, context_block, true)
-        else {
-          unreachable!()
-        };
-        Expression::new_arrow_function_expression(
-          SPAN,
-          false,
-          None,
-          FormalParameters::boxed(
-            SPAN,
-            FormalParameterKind::ArrowFormalParameters,
-            ArenaVec::new_in(ast),
-            None,
-            ast,
-          ),
-          None,
-          stmt.expression.take_in(&ast.allocator()).into(),
-          ast,
-        )
+    while let Some(neg) = negative.take() {
+      match *neg {
+        Either::B(next) => {
+          let IfIRNode {
+            condition,
+            positive,
+            negative: next_negative,
+            positive_multi_root,
+            positive_no_scope,
+            negative_multi_root,
+            negative_no_scope,
+            slot_root: next_slot_root,
+            ..
+          } = next;
+          conditions.push(condition);
+          branches.push(positive);
+          no_scope_bits.push(positive_no_scope);
+          multi_root_bits.push(positive_multi_root);
+          slot_root_any |= next_slot_root;
+          tail_negative_multi_root = negative_multi_root;
+          tail_negative_no_scope = negative_no_scope;
+          negative = next_negative;
+        }
+        Either::A(block) => {
+          has_else = true;
+          branches.push(block);
+          no_scope_bits.push(tail_negative_no_scope);
+          multi_root_bits.push(tail_negative_multi_root);
+          break;
+        }
       }
-    });
+    }
+
+    let branch_count = branches.len() as i32;
+    let tail = if has_else {
+      branch_count - 1
+    } else {
+      -branch_count - 1
+    };
+    let mut selector_expr = Expression::new_numeric_literal(SPAN, tail as f64, None, ast);
+    for (i, condition) in conditions.into_iter().enumerate().rev() {
+      let test = gen_expression(condition, context, None, false);
+      selector_expr = Expression::new_conditional_expression(
+        SPAN,
+        test,
+        Expression::new_numeric_literal(SPAN, i as f64, None, ast),
+        selector_expr,
+        ast,
+      );
+    }
+    let selector = gen_getter(selector_expr, ast);
+
+    let mut body = ArenaVec::new_in(ast);
+    let total = branches.len();
+    let use_switch = total > 3;
+    let mut cases = ArenaVec::new_in(ast);
+    for (i, branch) in branches.into_iter().enumerate() {
+      let factory = get_single_template_factory(&branch);
+      let is_last = i + 1 == total;
+      if use_switch {
+        let test = (!is_last).then(|| {
+          Expression::new_numeric_literal(SPAN, i as f64, None, ast)
+        });
+        let mut consequent = ArenaVec::new_in(ast);
+        if let Some(template) = factory {
+          consequent.push(return_template_call(template, ast));
+        } else {
+          let statements = gen_block_content(
+            Some(branch),
+            context,
+            unsafe { &mut *context_block_ptr },
+            None,
+          );
+          consequent.push(Statement::new_block_statement(SPAN, statements, ast));
+        }
+        cases.push(SwitchCase::new(SPAN, test, consequent, ast));
+        continue;
+      }
+      if is_last {
+        if let Some(template) = factory {
+          body.push(return_template_call(template, ast));
+        } else {
+          body.extend(gen_block_content(
+            Some(branch),
+            context,
+            unsafe { &mut *context_block_ptr },
+            None,
+          ));
+        }
+      } else {
+        let consequent = if let Some(template) = factory {
+          return_template_call(template, ast)
+        } else {
+          let statements = gen_block_content(
+            Some(branch),
+            context,
+            unsafe { &mut *context_block_ptr },
+            None,
+          );
+          Statement::new_block_statement(SPAN, statements, ast)
+        };
+        let test = Expression::new_binary_expression(
+          SPAN,
+          Expression::new_identifier(SPAN, Str::new_const("_i"), ast),
+          BinaryOperator::StrictEquality,
+          Expression::new_numeric_literal(SPAN, i as f64, None, ast),
+          ast,
+        );
+        body.push(Statement::new_if_statement(
+          SPAN,
+          test,
+          consequent,
+          None,
+          ast,
+        ));
+      }
+    }
+    if use_switch {
+      body.push(Statement::new_switch_statement(
+        SPAN,
+        Expression::new_identifier(SPAN, Str::new_const("_i"), ast),
+        cases,
+        ast,
+      ));
+    }
+
+    let params = FormalParameters::boxed(
+      SPAN,
+      FormalParameterKind::ArrowFormalParameters,
+      ArenaVec::from_value_in(
+        FormalParameter::new_plain(
+          SPAN,
+          BindingPattern::new_binding_identifier(SPAN, Str::new_const("_i"), ast),
+          ast,
+        ),
+        ast,
+      ),
+      None,
+      ast,
+    );
+    let render = Expression::new_arrow_function_expression(
+      SPAN,
+      false,
+      None,
+      params,
+      None,
+      ArrowFunctionBody::FunctionBody(FunctionBody::boxed(
+        SPAN,
+        ArenaVec::new_in(ast),
+        body,
+        ast,
+      )),
+      ast,
+    );
+
+    let flags = gen_if_flags(
+      true,
+      once,
+      slot_root_any,
+      if once { None } else { Some(index) },
+    );
+    let no_scope_mask = gen_branch_mask(&no_scope_bits, ast);
+    let multi_root_mask = gen_branch_mask(&multi_root_bits, ast);
+    (selector, render, flags, no_scope_mask, multi_root_mask)
+  };
+
+  let mut arguments = ArenaVec::new_in(ast);
+  arguments.push(selector.into());
+  arguments.push(render.into());
+  if flags.is_some() || no_scope_mask.is_some() || multi_root_mask.is_some() {
+    arguments.push(
+      Expression::new_numeric_literal(SPAN, flags.unwrap_or(0) as f64, None, ast).into(),
+    );
+    if no_scope_mask.is_some() || multi_root_mask.is_some() {
+      arguments.push(
+        no_scope_mask
+          .unwrap_or_else(|| Expression::new_numeric_literal(SPAN, 0.0, None, ast))
+          .into(),
+      );
+      if let Some(multi_root_mask) = multi_root_mask {
+        arguments.push(multi_root_mask.into());
+      }
+    }
   }
 
   let expression = Expression::new_call_expression(
@@ -105,217 +268,7 @@ pub fn gen_if<'a>(
       ast,
     ),
     None,
-    ArenaVec::from_iter_in(
-      [
-        Some(condition_expr.into()),
-        Some(positive_arg.into()),
-        if let Some(negative_arg) = negative_arg {
-          Some(negative_arg.into())
-        } else if flags.is_some() {
-          Some(Expression::new_null_literal(SPAN, ast).into())
-        } else {
-          None
-        },
-        flags.map(|flags| Expression::new_numeric_literal(SPAN, flags as f64, None, ast).into()),
-      ]
-      .into_iter()
-      .flatten(),
-      ast,
-    ),
-    false,
-    ast,
-  );
-
-  if !is_nested {
-    Statement::VariableDeclaration(VariableDeclaration::boxed(
-      SPAN,
-      VariableDeclarationKind::Const,
-      ArenaVec::from_value_in(
-        VariableDeclarator::new(
-          SPAN,
-          BindingPattern::new_binding_identifier(
-            SPAN,
-            Str::from_str_in(&format!("_n{}", id), ast),
-            ast,
-          ),
-          None,
-          Some(expression),
-          false,
-          ast,
-        ),
-        ast,
-      ),
-      false,
-      ast,
-    ))
-  } else {
-    Statement::new_expression_statement(SPAN, expression, ast)
-  }
-}
-
-fn gen_if_flags(block_shape: i32, once: bool, slot_root: bool, index: Option<i32>) -> Option<i32> {
-  let mut flags = block_shape;
-  if slot_root {
-    flags |= VaporIfFlags::SlotRoot as i32;
-  }
-  if once {
-    flags |= VaporIfFlags::Once as i32;
-  } else if let Some(index) = index {
-    // The encoded index is shifted by +1 so runtime can use 0 as the unkeyed
-    // sentinel while preserving source index 0.
-    flags |= (index + 1) << VaporIfFlags::IndexShift as i32;
-  }
-
-  // This is the only omitted-flags case: true branch is single-root, false
-  // branch is empty, and there is no once/index metadata.
-  if flags == VaporBlockShape::SingleRoot as i32 {
-    return None;
-  }
-
-  Some(flags)
-}
-
-// `() => (a) ? 0 : (b) ? 1 : 2` selects the branch, `blocks.length` past the
-// last one; branch flags describe every branch plus that empty state.
-fn gen_if_chain<'a>(
-  oper: IfIRNode<'a>,
-  context: &'a CodegenContext<'a>,
-  context_block: &'a mut BlockIRNode<'a>,
-) -> Statement<'a> {
-  let ast = context.ast;
-  let IfIRNode {
-    id,
-    condition,
-    positive,
-    negative,
-    once,
-    index,
-    block_shape,
-    slot_root,
-    ..
-  } = oper;
-
-  let context_block = context_block as *mut BlockIRNode;
-  let mut conditions = Vec::new();
-  let mut blocks = Vec::new();
-  let mut branch_flags = Vec::new();
-  let mut has_slot_root = false;
-
-  let mut node_condition = condition;
-  let mut node_positive = positive;
-  let mut node_negative = negative;
-  let mut node_shape = block_shape;
-  let mut node_slot_root = slot_root;
-
-  loop {
-    conditions.push(gen_expression(node_condition, context, None, false));
-    blocks.push(gen_block(
-      node_positive,
-      context,
-      unsafe { &mut *context_block },
-      ArenaVec::new_in(ast),
-      SlotTemplates::Untracked,
-    ));
-    branch_flags.push(node_shape & (0b11 | VaporIfFlags::TrueNoScope as i32));
-    has_slot_root |= node_slot_root;
-
-    match node_negative.map(|negative| *negative) {
-      Some(Either::B(next)) => {
-        node_condition = next.condition;
-        node_positive = next.positive;
-        node_negative = next.negative;
-        node_shape = next.block_shape;
-        node_slot_root = next.slot_root;
-      }
-      Some(Either::A(block)) => {
-        blocks.push(gen_block(
-          block,
-          context,
-          unsafe { &mut *context_block },
-          ArenaVec::new_in(ast),
-          SlotTemplates::Untracked,
-        ));
-        branch_flags.push(if_chain_false_branch_flags(node_shape));
-        break;
-      }
-      None => {
-        branch_flags.push(if_chain_false_branch_flags(node_shape));
-        break;
-      }
-    }
-  }
-
-  let condition_count = conditions.len();
-  let mut selector = Expression::new_numeric_literal(SPAN, condition_count as f64, None, ast);
-  for (i, condition) in conditions.into_iter().enumerate().rev() {
-    selector = Expression::new_conditional_expression(
-      SPAN,
-      condition,
-      Expression::new_numeric_literal(SPAN, i as f64, None, ast),
-      selector,
-      ast,
-    );
-  }
-
-  let mut flags = 0;
-  if once {
-    flags |= VaporIfFlags::Once as i32;
-  } else {
-    flags |= (index + 1) << VaporIfFlags::IndexShift as i32;
-  }
-  if has_slot_root {
-    flags |= VaporIfFlags::SlotRoot as i32;
-  }
-
-  // the runtime default: scoped single roots, and an empty state when the
-  // chain ends without a `v-else` (whose branch would be a block of its own)
-  let block_count = blocks.len();
-  let is_default_branch_flags = branch_flags.iter().enumerate().all(|(i, flags)| {
-    *flags
-      == if i < block_count {
-        VaporBlockShape::SingleRoot as i32
-      } else {
-        VaporBlockShape::Empty as i32
-      }
-  });
-  let branch_flags = if is_default_branch_flags {
-    Expression::new_null_literal(SPAN, ast)
-  } else {
-    Expression::new_array_expression(
-      SPAN,
-      ArenaVec::from_iter_in(
-        branch_flags
-          .into_iter()
-          .map(|flags| Expression::new_numeric_literal(SPAN, flags as f64, None, ast).into()),
-        ast,
-      ),
-      ast,
-    )
-  };
-
-  let expression = Expression::new_call_expression(
-    SPAN,
-    Expression::new_identifier(
-      SPAN,
-      Str::from_str_in(context.options.helper("_createIfChain"), ast),
-      ast,
-    ),
-    None,
-    ArenaVec::from_iter_in(
-      [
-        gen_getter(selector, ast),
-        Expression::new_array_expression(
-          SPAN,
-          ArenaVec::from_iter_in(blocks.into_iter().map(Into::into), ast),
-          ast,
-        ),
-        branch_flags,
-        Expression::new_numeric_literal(SPAN, flags as f64, None, ast),
-      ]
-      .into_iter()
-      .map(Into::into),
-      ast,
-    ),
+    arguments,
     false,
     ast,
   );
@@ -343,12 +296,78 @@ fn gen_if_chain<'a>(
   ))
 }
 
-// the `v-else` branch, or the empty state the selector lands on without one
-fn if_chain_false_branch_flags(block_shape: i32) -> i32 {
-  ((block_shape >> 2) & 0b11)
-    | if block_shape & VaporIfFlags::FalseNoScope as i32 != 0 {
-      VaporIfFlags::TrueNoScope as i32
-    } else {
-      0
+fn return_template_call<'a>(
+  template: i32,
+  ast: &'a oxc_ast::builder::AstBuilder<'a>,
+) -> Statement<'a> {
+  Statement::new_return_statement(
+    SPAN,
+    Some(Expression::new_call_expression(
+      SPAN,
+      Expression::new_identifier(SPAN, Str::from_str_in(&format!("_t{template}"), ast), ast),
+      None,
+      ArenaVec::new_in(ast),
+      false,
+      ast,
+    )),
+    ast,
+  )
+}
+
+fn gen_if_flags(in_chain: bool, once: bool, slot_root: bool, index: Option<i32>) -> Option<i32> {
+  let mut flags = 0;
+  if once {
+    flags |= VaporIfFlags::Once as i32;
+  }
+  if in_chain {
+    flags |= VaporIfFlags::Chain as i32;
+  }
+  if slot_root {
+    flags |= VaporIfFlags::SlotRoot as i32;
+  }
+  if !once
+    && let Some(index) = index
+  {
+    flags |= (index + 1) << VaporIfFlags::IndexShift as i32;
+  }
+  (flags != 0).then_some(flags)
+}
+
+fn gen_branch_mask<'a>(
+  bits: &[bool],
+  ast: &'a oxc_ast::builder::AstBuilder<'a>,
+) -> Option<Expression<'a>> {
+  if !bits.iter().any(|bit| *bit) {
+    return None;
+  }
+  if bits.len() <= 32 {
+    let mut mask: u32 = 0;
+    for (i, bit) in bits.iter().enumerate() {
+      if *bit {
+        mask |= 1 << i;
+      }
     }
+    return Some(Expression::new_numeric_literal(
+      SPAN,
+      mask as f64,
+      None,
+      ast,
+    ));
+  }
+  let mut words = vec![0u32; bits.len().div_ceil(32)];
+  for (i, bit) in bits.iter().enumerate() {
+    if *bit {
+      words[i >> 5] |= 1 << (i & 31);
+    }
+  }
+  Some(Expression::new_array_expression(
+    SPAN,
+    ArenaVec::from_iter_in(
+      words
+        .into_iter()
+        .map(|word| Expression::new_numeric_literal(SPAN, word as f64, None, ast).into()),
+      ast,
+    ),
+    ast,
+  ))
 }

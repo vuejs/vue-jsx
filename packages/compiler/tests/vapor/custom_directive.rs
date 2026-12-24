@@ -239,7 +239,7 @@ fn component() {
   				{ world: true }
   			]]);
   			return _n4;
-  		}, null, 17);
+  		}, 1);
   		return _n1;
   	}), true);
   	_withVaporDirectives(_n0, [[_directive_test]]);
@@ -414,7 +414,7 @@ fn applies_custom_directives_after_props_children_and_v_model() {
   	_setNodes(_n1, () => bar);
   	_renderEffect(() => _setProp(_n0, "id", foo));
   	_setInsertionState(_n0, _n7);
-  	const _n2 = _createIf(() => ok, _t0, null, 33);
+  	const _n2 = _createIf(() => ok, _t0, 0, 1);
   	_setInsertionState(_n0, _n8);
   	const _n5 = _createComponent(Comp);
   	_applyTextModel(_n6, () => text, (_value) => text = _value);

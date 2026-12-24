@@ -181,7 +181,7 @@ fn with_v_if() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div>", 3);
   (() => {
-  	const _n0 = _createIf(() => expr, _t0, null, 49);
+  	const _n0 = _createIf(() => expr, _t0, 1, 1);
   	return _n0;
   })();
   "#);
@@ -202,7 +202,10 @@ fn with_v_if_else() {
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<p>", 2);
   (() => {
-  	const _n0 = _createIf(() => expr, _t0, _t1, 117);
+  	const _n0 = _createIf(() => expr ? 0 : 1, (_i) => {
+  		if (_i === 0) return _t0();
+  		return _t1();
+  	}, 3, 3);
   	return _n0;
   })();
   "#);
@@ -223,17 +226,18 @@ fn drops_v_once_on_a_v_else_if_branch() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
-  	const _n0 = _createIf(() => a, () => {
-  		const _n2 = _t0();
-  		const _x2 = _child(_n2, true);
-  		_setNodes(_x2, () => x);
-  		return _n2;
-  	}, () => _createIf(() => b, () => {
+  	const _n0 = _createIf(() => a ? 0 : b ? 1 : -3, (_i) => {
+  		if (_i === 0) {
+  			const _n2 = _t0();
+  			const _x2 = _child(_n2, true);
+  			_setNodes(_x2, () => x);
+  			return _n2;
+  		}
   		const _n4 = _t0();
   		const _x4 = _child(_n4, true);
   		_setNodes(_x4, () => y);
   		return _n4;
-  	}, null, 513), 269);
+  	}, 10);
   	return _n0;
   })();
   "#);
@@ -254,17 +258,18 @@ fn drops_v_once_on_a_v_else_branch() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
-  	const _n0 = _createIf(() => a, () => {
-  		const _n2 = _t0();
-  		const _x2 = _child(_n2, true);
-  		_setNodes(_x2, () => x);
-  		return _n2;
-  	}, () => {
+  	const _n0 = _createIf(() => a ? 0 : 1, (_i) => {
+  		if (_i === 0) {
+  			const _n2 = _t0();
+  			const _x2 = _child(_n2, true);
+  			_setNodes(_x2, () => x);
+  			return _n2;
+  		}
   		const _n4 = _t0();
   		const _x4 = _child(_n4, true);
   		_setNodes(_x4, () => y);
   		return _n4;
-  	}, 261);
+  	}, 10);
   	return _n0;
   })();
   "#);
@@ -285,17 +290,18 @@ fn keeps_v_once_on_the_head_for_every_branch() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div> ");
   (() => {
-  	const _n0 = _createIf(() => a, () => {
-  		const _n2 = _t0();
-  		const _x2 = _child(_n2, true);
-  		_setNodes(_x2, x);
-  		return _n2;
-  	}, () => _createIf(() => b, () => {
+  	const _n0 = _createIf(() => a ? 0 : b ? 1 : -3, (_i) => {
+  		if (_i === 0) {
+  			const _n2 = _t0();
+  			const _x2 = _child(_n2, true);
+  			_setNodes(_x2, x);
+  			return _n2;
+  		}
   		const _n4 = _t0();
   		const _x4 = _child(_n4, true);
   		_setNodes(_x4, y);
   		return _n4;
-  	}, null, 17), 29);
+  	}, 3);
   	return _n0;
   })();
   "#);
@@ -319,17 +325,18 @@ fn keeps_an_inherited_v_once_for_every_branch() {
   (() => {
   	const _n5 = _t1();
   	_setInsertionState(_n5);
-  	const _n0 = _createIf(() => a, () => {
-  		const _n2 = _t0();
-  		const _x2 = _child(_n2, true);
-  		_setNodes(_x2, x);
-  		return _n2;
-  	}, () => _createIf(() => b, () => {
+  	const _n0 = _createIf(() => a ? 0 : b ? 1 : -3, (_i) => {
+  		if (_i === 0) {
+  			const _n2 = _t0();
+  			const _x2 = _child(_n2, true);
+  			_setNodes(_x2, x);
+  			return _n2;
+  		}
   		const _n4 = _t0();
   		const _x4 = _child(_n4, true);
   		_setNodes(_x4, y);
   		return _n4;
-  	}, null, 17), 29);
+  	}, 3);
   	return _n5;
   })();
   "#);
@@ -351,17 +358,18 @@ fn does_not_inherit_v_once_through_a_component() {
   const _t0 = _template("<div> ");
   (() => {
   	const _n6 = _createComponent(Comp, null, _markNonStableSlot(() => {
-  		const _n0 = _createIf(() => a, () => {
-  			const _n2 = _t0();
-  			const _x2 = _child(_n2, true);
-  			_setNodes(_x2, () => x);
-  			return _n2;
-  		}, () => _createIf(() => b, () => {
+  		const _n0 = _createIf(() => a ? 0 : b ? 1 : -3, (_i) => {
+  			if (_i === 0) {
+  				const _n2 = _t0();
+  				const _x2 = _child(_n2, true);
+  				_setNodes(_x2, () => x);
+  				return _n2;
+  			}
   			const _n4 = _t0();
   			const _x4 = _child(_n4, true);
   			_setNodes(_x4, () => y);
   			return _n4;
-  		}, null, 641), 397);
+  		}, 14);
   		return _n0;
   	}), true, true);
   	return _n6;
@@ -392,9 +400,10 @@ fn long_chain_drops_v_once_on_a_branch() {
     }),
   )
   .code;
-  assert!(code.contains("_createIfChain("), "{code}");
+  assert!(!code.contains("_createIfChain("), "{code}");
   assert_eq!(code.matches(", () => m)").count(), 12, "{code}");
   assert!(!code.contains(", m)"), "{code}");
+  assert!(code.contains(", 10)"), "{code}");
 
   let code = transform(
     &chain(0),
@@ -405,7 +414,7 @@ fn long_chain_drops_v_once_on_a_branch() {
   )
   .code;
   assert_eq!(code.matches(", m)").count(), 12, "{code}");
-  assert!(code.contains("], null, 16)"), "{code}");
+  assert!(code.contains(", 3)"), "{code}");
 }
 
 #[test]
@@ -427,12 +436,15 @@ fn with_conditional_expression() {
   (() => {
   	const _n5 = _t2();
   	_setInsertionState(_n5);
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _t0();
-  		const _x2 = _child(_n2, true);
-  		_setNodes(_x2, msg);
-  		return _n2;
-  	}, _t1, 85);
+  	const _n0 = _createIf(() => ok ? 0 : 1, (_i) => {
+  		if (_i === 0) {
+  			const _n2 = _t0();
+  			const _x2 = _child(_n2, true);
+  			_setNodes(_x2, msg);
+  			return _n2;
+  		}
+  		return _t1();
+  	}, 3, 2);
   	return _n5;
   })();
   "#);

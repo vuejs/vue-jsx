@@ -384,7 +384,7 @@ fn anchor_insertion_in_middle() {
   	const _n4 = _t1();
   	const _n3 = _next(_child(_n4));
   	_setInsertionState(_n4, _n3);
-  	const _n0 = _createIf(() => 1, _t0, null, 49);
+  	const _n0 = _createIf(() => 1, _t0, 1, 1);
   	return _n4;
   })();
   "#);

@@ -113,7 +113,7 @@ fn work_with_v_if() {
   const _t0 = _template("<h1>foo", 3);
   (() => {
   	const _n3 = _createComponent(VaporTransition, null, () => {
-  		const _n0 = _createIf(() => show, _t0, null, 129);
+  		const _n0 = _createIf(() => show, _t0, 4);
   		return _n0;
   	}, true);
   	return _n3;
@@ -143,7 +143,11 @@ fn work_with_v_if_v_else() {
   const _t2 = _template("<h3>3", 3);
   (() => {
   	const _n9 = _createComponent(VaporTransition, null, () => {
-  		const _n0 = _createIf(() => condition == 1, _t0, () => _createIf(() => condition == 2, _t1, _t2, 645), 397);
+  		const _n0 = _createIf(() => condition == 1 ? 0 : condition == 2 ? 1 : 2, (_i) => {
+  			if (_i === 0) return _t0();
+  			if (_i === 1) return _t1();
+  			return _t2();
+  		}, 14);
   		return _n0;
   	}, true);
   	return _n9;
@@ -175,7 +179,11 @@ fn work_with_condition_expression() {
   const _t2 = _template("<h3>3", 3);
   (() => {
   	const _n7 = _createComponent(VaporTransition, null, () => {
-  		const _n0 = _createIf(() => condition == 1, _t0, () => _createIf(() => condition == 2, _t1, _t2, 641), 397);
+  		const _n0 = _createIf(() => condition == 1 ? 0 : condition == 2 ? 1 : 2, (_i) => {
+  			if (_i === 0) return _t0();
+  			if (_i === 1) return _t1();
+  			return _t2();
+  		}, 14);
   		return _n0;
   	}, true);
   	return _n7;
@@ -231,7 +239,7 @@ fn does_not_inject_persisted_when_v_if_owns_a_v_show_child() {
   			const _n2 = _t0();
   			_applyVShow(_n2, () => true);
   			return _n2;
-  		}, null, 129);
+  		}, 4);
   		return _n0;
   	}, true);
   	return _n3;

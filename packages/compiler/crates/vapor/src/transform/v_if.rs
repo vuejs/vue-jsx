@@ -12,7 +12,6 @@ use common::{
   directive::Directives,
   error::ErrorCodes,
   expression::jsx_attribute_value_to_expression,
-  patch_flag::{VaporBlockShape, VaporIfFlags},
 };
 
 /// # SAFETY
@@ -76,9 +75,12 @@ pub unsafe fn transform_v_if<'a>(
 
       context_block.dynamic.operation = Some(Box::new(OperationNode::If(IfIRNode {
         id,
-        block_shape: encode_if_block_shape(&block, None, allow_no_scope),
+        positive_multi_root: is_multi_root_block(&block),
+        positive_no_scope: allow_no_scope && can_skip_if_branch_scope(&block),
+        negative_multi_root: false,
+        negative_no_scope: false,
         positive: block,
-        index: context.next_if_index(1),
+        index: 0,
         once: in_v_once || is_constant_node(dir_exp.as_ref().unwrap()),
         condition: dir_exp.unwrap(),
         negative: None,
@@ -147,14 +149,20 @@ pub unsafe fn transform_v_if<'a>(
 
   Some(Box::new(move || {
     let block = exit_block();
-    let mut negative: Box<Either<BlockIRNode, IfIRNode>> = Box::new(if dir_name == "v-else" {
+    let is_else = dir_name == "v-else";
+    let positive_multi_root = is_multi_root_block(&block);
+    let positive_no_scope = allow_no_scope && can_skip_if_branch_scope(&block);
+    let mut negative: Box<Either<BlockIRNode, IfIRNode>> = Box::new(if is_else {
       Either::A(block)
     } else {
       Either::B(IfIRNode {
         id: -1,
-        block_shape: VaporBlockShape::Empty as i32,
+        positive_multi_root,
+        positive_no_scope,
+        negative_multi_root: false,
+        negative_no_scope: false,
         positive: block,
-        index: context.next_if_index(1),
+        index: 0,
         once: *context.in_v_once.borrow() || is_constant_node(dir_exp.as_ref().unwrap()),
         condition: dir_exp.unwrap(),
         parent: None,
@@ -169,83 +177,15 @@ pub unsafe fn transform_v_if<'a>(
     if let Either::B(if_node) = &mut *negative {
       // a following `v-else[-if]` attaches to this branch
       *context.if_tail.borrow_mut() = Some(if_node as *mut IfIRNode);
+    } else {
+      last_if_node.negative_multi_root = positive_multi_root;
+      last_if_node.negative_no_scope = positive_no_scope;
     }
     last_if_node.negative = Some(negative);
-
-    if let Some(negative) = last_if_node.negative.as_mut()
-      && let Either::B(negative) = negative.as_mut()
-    {
-      negative.block_shape = encode_if_block_shape(&negative.positive, None, allow_no_scope)
-    }
-    last_if_node.block_shape = encode_if_block_shape(
-      &last_if_node.positive,
-      last_if_node.negative.as_deref(),
-      allow_no_scope,
-    )
   }))
 }
 
-// A `v-if` chain with more `v-else-if` branches than this compiles to one
-// `createIfChain` call: nested `createIf` calls create each branch inside the
-// previous one's effect and run out of stack on long chains.
-pub const IF_CHAIN_THRESHOLD: i32 = 10;
-
-/// the number of `v-if` / `v-else-if` nodes in the chain starting at `head`
-pub fn get_if_chain_length(head: &IfIRNode) -> i32 {
-  let mut length = 1;
-  let mut negative = head.negative.as_deref();
-  while let Some(node) = negative {
-    let Either::B(next) = node else {
-      break;
-    };
-    length += 1;
-    negative = next.negative.as_deref();
-  }
-  length
-}
-
-pub fn is_long_if_chain(head: &IfIRNode) -> bool {
-  get_if_chain_length(head) - 1 > IF_CHAIN_THRESHOLD
-}
-
-pub fn encode_if_block_shape(
-  positive: &BlockIRNode,
-  negative: Option<&Either<BlockIRNode, IfIRNode>>,
-  allow_no_scope: bool,
-) -> i32 {
-  // Pack the true/false branch shapes into one integer so runtime `createIf()`
-  // can decode the selected branch with a single bit-mask operation.
-  let mut flags = get_block_shape(positive) | (get_negative_block_shape(negative) << 2);
-
-  if allow_no_scope && can_skip_if_branch_scope(positive) {
-    flags |= VaporIfFlags::TrueNoScope as i32;
-  }
-  if allow_no_scope
-    && negative.is_some_and(|negative| match negative {
-      Either::A(negative) => can_skip_if_branch_scope(negative),
-      Either::B(_) => false,
-    })
-  {
-    flags |= VaporIfFlags::FalseNoScope as i32;
-  }
-
-  flags
-}
-
-fn get_negative_block_shape(negative: Option<&Either<BlockIRNode, IfIRNode>>) -> i32 {
-  if let Some(negative) = negative {
-    match negative {
-      Either::A(block) => get_block_shape(block),
-      // the rest of the chain renders its own branches, so the runtime has to
-      // descend into it instead of claiming this branch's range
-      Either::B(_) => VaporBlockShape::ElseIf as i32,
-    }
-  } else {
-    VaporBlockShape::Empty as i32
-  }
-}
-
-fn can_skip_if_branch_scope(block: &BlockIRNode) -> bool {
+pub(crate) fn can_skip_if_branch_scope(block: &BlockIRNode) -> bool {
   if !block.effect.is_empty() || !block.operation.is_empty() {
     return false;
   }
@@ -273,11 +213,11 @@ fn find_returned_dynamic<'a>(block: &'a BlockIRNode, id: i32) -> Option<&'a IRDy
     .find(|child| child.id.is_some_and(|i| i == id))
 }
 
-fn get_block_shape(block: &BlockIRNode) -> i32 {
+pub(crate) fn is_multi_root_block(block: &BlockIRNode) -> bool {
   // SSR renders a branch as a fragment unless its only child is an element,
   // so an empty `<template>` branch owns a fragment range instead
   if block.returns.is_empty() {
-    return VaporBlockShape::MultiRoot as i32;
+    return true;
   }
   if block.returns.len() == 1 && !block.node_text_only {
     // a branch whose only child is a nested `v-if` owns a fragment range too:
@@ -288,9 +228,9 @@ fn get_block_shape(block: &BlockIRNode) -> i32 {
         .as_deref()
         .is_some_and(|operation| matches!(operation, OperationNode::If(_)))
     {
-      return VaporBlockShape::MultiRoot as i32;
+      return true;
     }
-    return VaporBlockShape::SingleRoot as i32;
+    return false;
   }
-  VaporBlockShape::MultiRoot as i32
+  true
 }

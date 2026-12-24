@@ -65,10 +65,15 @@ pub struct RootIRNode<'a> {
 #[derive(Debug)]
 pub struct IfIRNode<'a> {
   pub id: i32,
-  pub block_shape: i32,
   pub condition: Expression<'a>,
   pub positive: BlockIRNode<'a>,
   pub negative: Option<Box<Either<BlockIRNode<'a>, IfIRNode<'a>>>>,
+  /// Whether the branch renders a fragment instead of a single element root.
+  pub positive_multi_root: bool,
+  /// Whether the branch needs no branch-owned EffectScope.
+  pub positive_no_scope: bool,
+  pub negative_multi_root: bool,
+  pub negative_no_scope: bool,
   pub once: bool,
   pub slot_root: bool,
   pub index: i32,

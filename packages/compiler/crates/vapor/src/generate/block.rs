@@ -39,7 +39,7 @@ impl SlotTemplates<'_> {
   }
 }
 
-fn get_single_template_factory(block: &BlockIRNode) -> Option<i32> {
+pub(crate) fn get_single_template_factory(block: &BlockIRNode) -> Option<i32> {
   if !block.operation.is_empty() || !block.effect.is_empty() || block.returns.len() != 1 {
     return None;
   }

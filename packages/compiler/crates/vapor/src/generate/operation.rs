@@ -124,7 +124,7 @@ pub fn gen_operation<'a>(
   context_block: &'a mut BlockIRNode<'a>,
 ) {
   match oper {
-    OperationNode::If(oper) => statements.push(gen_if(oper, context, context_block, false)),
+    OperationNode::If(oper) => statements.push(gen_if(oper, context, context_block)),
     OperationNode::For(oper) => gen_for(statements, oper, context, context_block),
     OperationNode::SetText(oper) => statements.push(gen_set_text(oper, context, false)),
     OperationNode::SetProp(oper) => statements.push(gen_set_prop(oper, context)),

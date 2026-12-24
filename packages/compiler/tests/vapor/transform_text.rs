@@ -188,7 +188,7 @@ fn should_not_escape_quotes_in_template_v_if_text() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("Howdy y'all", 2);
   (() => {
-  	const _n0 = _createIf(() => "ok", _t0, null, 50);
+  	const _n0 = _createIf(() => "ok", _t0, 1, 1, 1);
   	return _n0;
   })();
   "#);
@@ -253,15 +253,17 @@ fn conditional_expression() {
   const _t1 = _template("<div>fail", 2);
   const _t2 = _template(" ");
   (() => {
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _t0();
-  		const _x2 = _child(_n2, true);
-  		_setNodes(_x2, () => msg);
-  		return _n2;
-  	}, () => _createIf(() => fail, _t1, () => {
+  	const _n0 = _createIf(() => ok ? 0 : fail ? 1 : 2, (_i) => {
+  		if (_i === 0) {
+  			const _n2 = _t0();
+  			const _x2 = _child(_n2, true);
+  			_setNodes(_x2, () => msg);
+  			return _n2;
+  		}
+  		if (_i === 1) return _t1();
   		const _n6 = _setNodes(_t2(), null);
   		return _n6;
-  	}, 545), 269);
+  	}, 10, 2, 4);
   	return _n0;
   })();
   "#);
@@ -284,18 +286,22 @@ fn multiple_conditional() {
   const _t1 = _template(" ", 2);
   const _t2 = _template("<span>", 2);
   (() => {
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _setNodes(_t0(), () => ok);
-  		return _n2;
-  	}, () => {
+  	const _n0 = _createIf(() => ok ? 0 : 1, (_i) => {
+  		if (_i === 0) {
+  			const _n2 = _setNodes(_t0(), () => ok);
+  			return _n2;
+  		}
   		const _n4 = _setNodes(_t0(), () => fail);
   		return _n4;
-  	}, 266);
+  	}, 10, 0, 3);
   	const _n5 = _t1();
-  	const _n6 = _createIf(() => foo, () => {
-  		const _n8 = _setNodes(_t0(), () => foo);
-  		return _n8;
-  	}, _t2, 582);
+  	const _n6 = _createIf(() => foo ? 0 : 1, (_i) => {
+  		if (_i === 0) {
+  			const _n8 = _setNodes(_t0(), () => foo);
+  			return _n8;
+  		}
+  		return _t2();
+  	}, 26, 2, 1);
   	return [
   		_n0,
   		_n5,
@@ -324,13 +330,14 @@ fn text_before_parenthesized_conditional_is_kept() {
   const _t1 = _template(" ");
   (() => {
   	const _n0 = _t0();
-  	const _n1 = _createIf(() => ok, () => {
-  		const _n3 = _setNodes(_t1(), () => a);
-  		return _n3;
-  	}, () => {
+  	const _n1 = _createIf(() => ok ? 0 : 1, (_i) => {
+  		if (_i === 0) {
+  			const _n3 = _setNodes(_t1(), () => a);
+  			return _n3;
+  		}
   		const _n5 = _setNodes(_t1(), () => b);
   		return _n5;
-  	}, 266);
+  	}, 10, 0, 3);
   	return [_n0, _n1];
   })();
   "#);
@@ -359,13 +366,14 @@ fn text_before_parenthesized_conditional_in_element_is_kept() {
   	const _n6 = _next(_child(_n7));
   	const _n5 = _next(_n6, true);
   	_setInsertionState(_n7, _n6);
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _setNodes(_t0(), () => a);
-  		return _n2;
-  	}, () => {
+  	const _n0 = _createIf(() => ok ? 0 : 1, (_i) => {
+  		if (_i === 0) {
+  			const _n2 = _setNodes(_t0(), () => a);
+  			return _n2;
+  		}
   		const _n4 = _setNodes(_t0(), () => b);
   		return _n4;
-  	}, 266);
+  	}, 10, 0, 3);
   	_setNodes(_n5, () => x);
   	return _n7;
   })();
@@ -823,7 +831,7 @@ fn leading_lt_text_in_transparent_fragment_inside_template_is_merged() {
   	const _n0 = _createIf(() => "ok", () => {
   		const _n2 = _setNodes(_t0(), "<b>", () => x);
   		return _n2;
-  	}, null, 17);
+  	}, 1);
   	return _n0;
   })();
   "#);
@@ -853,7 +861,7 @@ fn leading_text_in_transparent_fragment_counts_as_one_unit() {
   	const _n0 = _child(_n4, true);
   	_setNodes(_n0, "a", () => x);
   	_setInsertionState(_n4, 1);
-  	const _n1 = _createIf(() => "ok", _t0, null, 49);
+  	const _n1 = _createIf(() => "ok", _t0, 1, 1);
   	return _n4;
   })();
   "#);
@@ -897,7 +905,7 @@ fn leading_lt_in_template_directive_text_is_materialized() {
   	const _n0 = _createIf(() => "ok", () => {
   		const _n2 = _setNodes(_t0(), "<b>foo</b>");
   		return _n2;
-  	}, null, 18);
+  	}, 1, 0, 1);
   	return _n0;
   })();
   "#);

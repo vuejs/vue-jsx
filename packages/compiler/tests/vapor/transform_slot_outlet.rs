@@ -299,7 +299,7 @@ fn does_not_mark_non_root_fallback_v_if_as_slot_root() {
   (() => {
   	const _n3 = _t1();
   	_setInsertionState(_n3);
-  	const _n0 = _createIf(() => ok, _t0, null, 33);
+  	const _n0 = _createIf(() => ok, _t0, 0, 1);
   	return _n3;
   })();
   "#);

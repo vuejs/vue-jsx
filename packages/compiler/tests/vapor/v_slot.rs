@@ -821,7 +821,7 @@ fn marks_root_v_if_slot_content_as_slot_root() {
   const _t0 = _template("<span>", 2);
   (() => {
   	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
-  		const _n0 = _createIf(() => show, _t0, null, 129);
+  		const _n0 = _createIf(() => show, _t0, 4);
   		return _n0;
   	}), true);
   	return _n3;
@@ -926,7 +926,7 @@ fn all_dynamic_root_slot_content_is_non_stable() {
   			const _n2 = _t0();
   			return _n2;
   		}, void 0, 40);
-  		const _n3 = _createIf(() => ok, _t1, null, 129);
+  		const _n3 = _createIf(() => ok, _t1, 4);
   		return [_n0, _n3];
   	}), true);
   	return _n6;
@@ -955,7 +955,7 @@ fn root_v_for_with_root_v_if_slot_content_is_non_stable() {
   			const _n2 = _t0();
   			return _n2;
   		}, void 0, 40);
-  		const _n3 = _createIf(() => ok, _t1, null, 129);
+  		const _n3 = _createIf(() => ok, _t1, 4);
   		return [_n0, _n3];
   	}), true);
   	return _n6;
@@ -979,7 +979,7 @@ fn comment_with_dynamic_root_slot_content_is_non_stable() {
   const _t0 = _template("<div>", 2);
   (() => {
   	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
-  		const _n0 = _createIf(() => show, _t0, null, 129);
+  		const _n0 = _createIf(() => show, _t0, 4);
   		return _n0;
   	}), true);
   	return _n3;
@@ -1004,7 +1004,7 @@ fn forwarded_root_slot_outlet_fallback_tracks_root_validity() {
   (() => {
   	const _n4 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, () => {
-  			const _n1 = _createIf(() => show, _t0, null, 129);
+  			const _n1 = _createIf(() => show, _t0, 4);
   			return _n1;
   		}, 4);
   		return _n0;
@@ -1256,7 +1256,7 @@ fn slot_tag_with_v_if() {
   		const _n0 = _createIf(() => ok, () => {
   			const _n2 = _createSlot("default", null, null, 4);
   			return _n2;
-  		}, null, 129);
+  		}, 4);
   		return _n0;
   	}), true);
   	return _n3;
@@ -1522,7 +1522,7 @@ fn slot_with_component_inside_v_if_is_non_stable() {
   			_setInsertionState(_n3);
   			const _n2 = _createComponent(ChildComp);
   			return _n3;
-  		}, null, 129);
+  		}, 4);
   		return _n0;
   	}), true);
   	return _n5;
@@ -1600,7 +1600,7 @@ fn slot_with_nested_v_if_containing_component_is_non_stable() {
   				return _n5;
   			});
   			return _n6;
-  		}, null, 129);
+  		}, 4);
   		return _n0;
   	}), true);
   	return _n8;
@@ -1658,7 +1658,10 @@ fn slot_with_v_if_but_no_component_is_non_stable() {
   const _t1 = _template("<span>fallback", 2);
   (() => {
   	const _n7 = _createComponent(Comp, null, _markNonStableSlot(() => {
-  		const _n0 = _createIf(() => show, _t0, _t1, 389);
+  		const _n0 = _createIf(() => show ? 0 : 1, (_i) => {
+  			if (_i === 0) return _t0();
+  			return _t1();
+  		}, 14);
   		return _n0;
   	}), true);
   	return _n7;
@@ -1789,7 +1792,7 @@ fn slot_with_custom_element_inside_v_if_is_non_stable() {
   			_setInsertionState(_n3);
   			const _n2 = _createCustomElement("my-element");
   			return _n3;
-  		}, null, 129);
+  		}, 4);
   		return _n0;
   	}), true);
   	return _n5;
@@ -2361,7 +2364,12 @@ fn passes_bare_template_factory_for_pure_static_blocks_and_guards_slot_edge_case
 
   // static v-if / v-else, slot fallback, and keyed fragment
   let out = code("<><div v-if={ok}>a</div><p v-else>b</p></>");
-  assert!(out.contains("_createIf(() => ok, _t0, _t1,"), "{out}");
+  assert!(
+    out.contains("_createIf(() => ok ? 0 : 1, (_i) => {"),
+    "{out}"
+  );
+  assert!(out.contains("if (_i === 0) return _t0();"), "{out}");
+  assert!(out.contains("return _t1();"), "{out}");
   let out = code("<slot><span>fallback</span></slot>");
   assert!(out.contains("_createSlot(\"default\", null, _t0)"), "{out}");
   let out = code("<div key={k}>x</div>");

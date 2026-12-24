@@ -177,8 +177,8 @@ pub struct TransformContext<'a> {
 
   global_id: RefCell<i32>,
   if_index: RefCell<i32>,
-  // every `v-if` head with whether it sits in `v-once`; chains that grow past
-  // IF_CHAIN_THRESHOLD get their key range reserved once the tree is done
+  // every `v-if` head with whether it sits in `v-once`; chains get their key
+  // range reserved once the tree is done
   pub if_heads: RefCell<Vec<(*mut IfIRNode<'a>, bool)>>,
   // the latest `v-if` chain among the current parent's children: its head (with
   // whether it sits in `v-once`), and the `v-if` / `v-else-if` node a following
@@ -293,21 +293,34 @@ impl<'a> TransformContext<'a> {
     order
   }
 
-  // A long chain renders as one keyed fragment: its selection is frozen only by
-  // `v-once` on the head, and its branch keys are consecutive, so the range is
-  // reserved after every `v-else-if` has joined (indexes handed out in between
-  // to nested `v-if`s are left as gaps).
+  // Every multi-branch `v-if` chain renders as one keyed fragment: its selection
+  // is frozen by `v-once` on the head or when every condition is static, and its
+  // branch keys are consecutive, reserved after every `v-else-if` has joined.
   fn finalize_if_chains(&self) {
     for (head, in_v_once) in self.if_heads.borrow().iter().copied() {
       let head = unsafe { &mut *head };
-      if !v_if::is_long_if_chain(head) {
+      if head.negative.is_none() {
         continue;
       }
-      head.once = in_v_once;
-      if !in_v_once {
-        // one index covers two keys; the chain keys every branch plus the empty
-        // state past the last one
-        head.index = self.next_if_index((v_if::get_if_chain_length(head) + 2) / 2);
+      let mut conditions = 1;
+      let mut all_once = head.once;
+      let mut cur = head.negative.as_deref();
+      while let Some(negative) = cur {
+        match negative {
+          napi::Either::B(next) => {
+            conditions += 1;
+            if !next.once {
+              all_once = false;
+            }
+            cur = next.negative.as_deref();
+          }
+          napi::Either::A(_) => break,
+        }
+      }
+      head.once = in_v_once || all_once;
+      if !head.once {
+        // Reserve one consecutive key per branch plus the empty state if no v-else.
+        head.index = self.next_if_index(conditions + 1);
       }
     }
   }

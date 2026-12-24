@@ -137,7 +137,7 @@ fn ref_v_if() {
   		const _n2 = _t0();
   		_renderEffect(() => _setTemplateRef(_n2, foo));
   		return _n2;
-  	}, null, 17);
+  	}, 1);
   	return _n0;
   })();
   "#);

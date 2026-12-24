@@ -86,16 +86,18 @@ fn key_with_template_v_if() {
   (() => {
   	const _n13 = _t1();
   	_setInsertionState(_n13);
-  	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _createKeyedFragment(() => a, _t0);
-  		return _n2;
-  	}, () => _createIf(() => foo, () => {
-  		const _n6 = _createKeyedFragment(() => b, _t0);
-  		return _n6;
-  	}, () => {
+  	const _n0 = _createIf(() => ok ? 0 : foo ? 1 : 2, (_i) => {
+  		if (_i === 0) {
+  			const _n2 = _createKeyedFragment(() => a, _t0);
+  			return _n2;
+  		}
+  		if (_i === 1) {
+  			const _n6 = _createKeyedFragment(() => b, _t0);
+  			return _n6;
+  		}
   		const _n10 = _createKeyedFragment(() => c, _t0);
   		return _n10;
-  	}, 517), 269);
+  	}, 10);
   	return _n13;
   })();
   "#);
@@ -407,7 +409,7 @@ fn v_if_branch_root_with_key() {
   		const _n2 = _t0();
   		_setBlockKey(_n2, "a");
   		return _n2;
-  	}, null, 17);
+  	}, 1);
   	return _n0;
   })();
   "#);

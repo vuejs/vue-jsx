@@ -1,14 +1,8 @@
 use std::cell::RefCell;
 
-use common::{
-  error::ErrorCodes,
-  patch_flag::{VaporBlockShape, VaporIfFlags},
-};
+use common::{error::ErrorCodes, patch_flag::VaporIfFlags};
 use compiler::{TransformOptions, transform};
 use insta::assert_snapshot;
-
-const SINGLE_ROOT_NO_SCOPE: i32 =
-  VaporBlockShape::SingleRoot as i32 | VaporIfFlags::TrueNoScope as i32;
 
 #[test]
 fn basic() {
@@ -76,11 +70,11 @@ fn marks_pure_static_single_root_branch_as_no_scope() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div>static", 3);
   (() => {
-  	const _n0 = _createIf(() => ok, _t0, null, 33);
+  	const _n0 = _createIf(() => ok, _t0, 0, 1);
   	return _n0;
   })();
   "#);
-  assert!(code.contains(&format!("_t0, null, {SINGLE_ROOT_NO_SCOPE})")));
+  assert!(code.contains("_t0, 0, 1)"));
 }
 
 #[test]
@@ -102,15 +96,12 @@ fn marks_pure_static_multi_root_branch_as_no_scope() {
   		const _n2 = _t0();
   		const _n3 = _t1();
   		return [_n2, _n3];
-  	}, null, 34);
+  	}, 0, 1, 1);
   	return _n0;
   })();
   "#);
 
-  assert!(code.contains(&format!(
-    "}}, null, {})",
-    VaporBlockShape::MultiRoot as i32 | VaporIfFlags::TrueNoScope as i32
-  )));
+  assert!(code.contains("}, 0, 1, 1)"));
 }
 
 #[test]
@@ -133,16 +124,11 @@ fn does_not_mark_scoped_branches_as_no_scope() {
       }),
     )
     .code;
-    assert!(
-      !code.contains(&format!(", null, {SINGLE_ROOT_NO_SCOPE})")),
-      "{source}"
-    );
-    assert!(
-      !code.contains(&format!(
-        ", null, {}",
-        VaporBlockShape::MultiRoot as i32 | VaporIfFlags::TrueNoScope as i32
-      )),
-      "{source}"
+    let args = create_if_args(&code);
+    assert_ne!(
+      args.get(3).map(String::as_str),
+      Some("1"),
+      "{source}\n{code}"
     );
   }
 }
@@ -161,7 +147,7 @@ fn packs_once_flag() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div>", 3);
   (() => {
-  	const _n0 = _createIf(() => ok, _t0, null, 49);
+  	const _n0 = _createIf(() => ok, _t0, 1, 1);
   	return _n0;
   })();
   "#);
@@ -182,7 +168,10 @@ fn packs_branch_index() {
   const _t0 = _template("<div>foo", 2);
   const _t1 = _template("<div>bar", 2);
   (() => {
-  	const _n0 = _createIf(() => foo, _t0, _t1, 357);
+  	const _n0 = _createIf(() => foo ? 0 : 1, (_i) => {
+  		if (_i === 0) return _t0();
+  		return _t1();
+  	}, 10, 3);
   	return _n0;
   })();
   "#);
@@ -216,7 +205,7 @@ fn template() {
   			_n3,
   			_n4
   		];
-  	}, null, 2);
+  	}, 0, 0, 1);
   	return _n0;
   })();
   "#);
@@ -238,7 +227,10 @@ fn v_if_and_extra_at_root() {
   const _t1 = _template("<div>bar", 2);
   const _t2 = _template("<div>baz", 2);
   (() => {
-  	const _n0 = _createIf(() => foo, _t0, () => _createIf(() => bar, _t1, null, 545), 301);
+  	const _n0 = _createIf(() => foo ? 0 : bar ? 1 : -3, (_i) => {
+  		if (_i === 0) return _t0();
+  		return _t1();
+  	}, 10, 3);
   	const _n6 = _t2();
   	return [_n0, _n6];
   })();
@@ -290,7 +282,7 @@ fn template_v_if_with_text() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("hello", 2);
   (() => {
-  	const _n0 = _createIf(() => foo, _t0, null, 34);
+  	const _n0 = _createIf(() => foo, _t0, 0, 1, 1);
   	return _n0;
   })();
   "#);
@@ -310,7 +302,7 @@ fn template_v_if_with_single_element() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div>hi", 2);
   (() => {
-  	const _n0 = _createIf(() => foo, _t0, null, 33);
+  	const _n0 = _createIf(() => foo, _t0, 0, 1);
   	return _n0;
   })();
   "#);
@@ -335,7 +327,7 @@ fn template_v_if_with_multiple_element() {
   		const _n2 = _t0();
   		const _n3 = _t1();
   		return [_n2, _n3];
-  	}, null, 34);
+  	}, 0, 1, 1);
   	return _n0;
   })();
   "#);
@@ -441,8 +433,8 @@ fn dedupe_same_template() {
   import { createIf as _createIf, template as _template } from "vue";
   const _t0 = _template("<div>hello", 2);
   (() => {
-  	const _n0 = _createIf(() => ok, _t0, null, 33);
-  	const _n3 = _createIf(() => ok, _t0, null, 33);
+  	const _n0 = _createIf(() => ok, _t0, 0, 1);
+  	const _n3 = _createIf(() => ok, _t0, 0, 1);
   	return [_n0, _n3];
   })();
   "#);
@@ -509,7 +501,7 @@ fn v_if_on_slot() {
   	const _n0 = _createIf(() => "ok", () => {
   		const _n2 = _createSlot();
   		return _n2;
-  	}, null, 17);
+  	}, 1);
   	return _n0;
   })();
   "#);
@@ -530,7 +522,10 @@ fn v_if_v_else() {
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<p>", 2);
   (() => {
-  	const _n0 = _createIf(() => ok, _t0, _t1, 357);
+  	const _n0 = _createIf(() => ok ? 0 : 1, (_i) => {
+  		if (_i === 0) return _t0();
+  		return _t1();
+  	}, 10, 3);
   	return _n0;
   })();
   "#);
@@ -551,7 +546,10 @@ fn v_if_v_if_else() {
   const _t0 = _template("<div>", 2);
   const _t1 = _template("<p>", 2);
   (() => {
-  	const _n0 = _createIf(() => ok, _t0, () => _createIf(() => orNot, _t1, null, 545), 301);
+  	const _n0 = _createIf(() => ok ? 0 : orNot ? 1 : -3, (_i) => {
+  		if (_i === 0) return _t0();
+  		return _t1();
+  	}, 10, 3);
   	return _n0;
   })();
   "#);
@@ -560,7 +558,7 @@ fn v_if_v_if_else() {
 #[test]
 fn tail_v_else_if_without_v_else_packs_its_branch_index() {
   let code = transform(
-    "<><div v-if={a}>{msg}</div><div v-else-if={b}>{msg}</div><div v-if={c}>{msg}</div></>",
+    "<><div v-if={a}>{msg}</div><div v-else-if={b}>{msg}</div><div v-if={c}>{msg}</div><div v-else>{msg}</div></>",
     Some(TransformOptions {
       vapor: true,
       ..Default::default()
@@ -568,14 +566,23 @@ fn tail_v_else_if_without_v_else_packs_its_branch_index() {
   )
   .code;
 
+  // the first chain reserves 3 keys (2 branches + the empty state), so the
+  // second chain starts at key index 3
   assert!(
     code.contains(&format!(
-      "}}, null, {}),",
-      VaporBlockShape::SingleRoot as i32 | keyed_index(1)
+      "}}, {})",
+      VaporIfFlags::Chain as i32 | keyed_index(0)
     )),
     "{code}"
   );
-  assert!(!code.contains(&format!(", {}),", keyed_index(2))), "{code}");
+  assert!(
+    code.contains(&format!(
+      "}}, {})",
+      VaporIfFlags::Chain as i32 | keyed_index(3)
+    )),
+    "{code}"
+  );
+  assert!(!code.contains(&format!(", {})", keyed_index(1))), "{code}");
 }
 
 #[test]
@@ -594,7 +601,14 @@ fn v_if_v_else_if_v_else() {
   const _t1 = _template("<p>", 2);
   const _t2 = _template("fine", 2);
   (() => {
-  	const _n0 = _createIf(() => ok, _t0, () => _createIf(() => orNot, _t1, () => _createIf(() => false, _t1, _t2, 121), 557), 301);
+  	const _n0 = _createIf(() => ok ? 0 : orNot ? 1 : false ? 2 : 3, (_i) => {
+  		switch (_i) {
+  			case 0: return _t0();
+  			case 1: return _t1();
+  			case 2: return _t1();
+  			default: return _t2();
+  		}
+  	}, 10, 15, 8);
   	return _n0;
   })();
   "#);
@@ -623,9 +637,12 @@ fn v_if_v_if_or_v_elses() {
   (() => {
   	const _n8 = _t3();
   	_setInsertionState(_n8);
-  	const _n0 = _createIf(() => foo, _t0, null, 33);
+  	const _n0 = _createIf(() => foo, _t0, 0, 1);
   	_setInsertionState(_n8, 1);
-  	const _n3 = _createIf(() => bar, _t1, _t2, 613);
+  	const _n3 = _createIf(() => bar ? 0 : 1, (_i) => {
+  		if (_i === 0) return _t1();
+  		return _t2();
+  	}, 10, 3);
   	return _n8;
   })();
   "#);
@@ -655,7 +672,11 @@ fn comment_between_branches() {
   const _t2 = _template("fine", 2);
   const _t3 = _template("<div>text", 2);
   (() => {
-  	const _n0 = _createIf(() => ok, _t0, () => _createIf(() => orNot, _t1, _t2, 613), 301);
+  	const _n0 = _createIf(() => ok ? 0 : orNot ? 1 : 2, (_i) => {
+  		if (_i === 0) return _t0();
+  		if (_i === 1) return _t1();
+  		return _t2();
+  	}, 10, 7);
   	const _n9 = _t3();
   	return [_n0, _n9];
   })();
@@ -680,7 +701,7 @@ fn v_on_with_v_if() {
   		const _n2 = _t0();
   		_renderEffect(() => _setDynamicEvents(_n2, { click: clickEvent }));
   		return _n2;
-  	}, null, 17);
+  	}, 1);
   	return _n0;
   })();
   "#);
@@ -738,11 +759,14 @@ fn template_v_if_with_normal_v_else() {
   const _t1 = _template("<div>ho", 2);
   const _t2 = _template("<div>", 2);
   (() => {
-  	const _n0 = _createIf(() => foo, () => {
-  		const _n2 = _t0();
-  		const _n3 = _t1();
-  		return [_n2, _n3];
-  	}, _t2, 358);
+  	const _n0 = _createIf(() => foo ? 0 : 1, (_i) => {
+  		if (_i === 0) {
+  			const _n2 = _t0();
+  			const _n3 = _t1();
+  			return [_n2, _n3];
+  		}
+  		return _t2();
+  	}, 10, 3, 1);
   	return _n0;
   })();
   "#);
@@ -852,12 +876,13 @@ fn empty_template_branch_hydrates_as_a_fragment() {
   	const _n5 = _t1();
   	const _n4 = _child(_n5);
   	_setInsertionState(_n5, _n4);
-  	const _n0 = _createIf(() => price > 0, () => {
-  		const _n2 = _setNodes(_t0(), () => price);
-  		return _n2;
-  	}, () => {
+  	const _n0 = _createIf(() => price > 0 ? 0 : 1, (_i) => {
+  		if (_i === 0) {
+  			const _n2 = _setNodes(_t0(), () => price);
+  			return _n2;
+  		}
   		return [];
-  	}, 266);
+  	}, 10, 0, 3);
   	return _n5;
   })();
   "#);
@@ -889,7 +914,7 @@ fn template_branch_with_a_lone_nested_v_if_hydrates_as_a_fragment() {
   			return _n4;
   		});
   		return _n2;
-  	}, null, 2);
+  	}, 0, 0, 1);
   	return _n6;
   })();
   "#);
@@ -911,24 +936,38 @@ fn keyed_index(index: i32) -> i32 {
   (index + 1) << VaporIfFlags::IndexShift as i32
 }
 
-#[test]
-fn long_if_chain_nests_up_to_the_threshold() {
-  // 10 `v-else-if` branches still compile to nested `createIf` calls
-  let code = transform(
-    &format!("<>{}</>", if_chain(10, true)),
-    Some(TransformOptions {
-      vapor: true,
-      ..Default::default()
-    }),
-  )
-  .code;
-
-  assert!(!code.contains("_createIfChain"), "{code}");
-  assert!(code.contains("() => _createIf("), "{code}");
+// top-level arguments of the first `_createIf(...)` call in `code`
+fn create_if_args(code: &str) -> Vec<String> {
+  let start = code.find("_createIf(").expect("no _createIf call") + "_createIf(".len();
+  let mut depth = 1usize;
+  let mut args = vec![];
+  let mut cur = String::new();
+  for c in code[start..].chars() {
+    match c {
+      '(' | '{' | '[' => {
+        depth += 1;
+        cur.push(c);
+      }
+      ')' | '}' | ']' => {
+        if c == ')' && depth == 1 {
+          args.push(cur.trim().to_string());
+          break;
+        }
+        depth -= 1;
+        cur.push(c);
+      }
+      ',' if depth == 1 => {
+        args.push(cur.trim().to_string());
+        cur.clear();
+      }
+      _ => cur.push(c),
+    }
+  }
+  args
 }
 
 #[test]
-fn long_if_chain_flattens_past_the_threshold() {
+fn long_if_chain_flattens_into_a_single_create_if() {
   let code = transform(
     &format!("<>{}</>", if_chain(11, true)),
     Some(TransformOptions {
@@ -938,63 +977,24 @@ fn long_if_chain_flattens_past_the_threshold() {
   )
   .code;
 
-  assert!(code.contains("_createIfChain("), "{code}");
-  assert!(!code.contains("_createIf("), "{code}");
+  assert!(!code.contains("_createIfChain"), "{code}");
+  assert_eq!(code.matches("_createIf(").count(), 1, "{code}");
   assert!(code.contains("() => c0 ? 0 : c1 ? 1 :"), "{code}");
   assert!(code.contains("c11 ? 11 : 12,"), "{code}");
-  assert_snapshot!(code, @r#"
-  import { createIfChain as _createIfChain, template as _template } from "vue";
-  const _t0 = _template("<div>0", 2);
-  const _t1 = _template("<div>1", 2);
-  const _t2 = _template("<div>2", 2);
-  const _t3 = _template("<div>3", 2);
-  const _t4 = _template("<div>4", 2);
-  const _t5 = _template("<div>5", 2);
-  const _t6 = _template("<div>6", 2);
-  const _t7 = _template("<div>7", 2);
-  const _t8 = _template("<div>8", 2);
-  const _t9 = _template("<div>9", 2);
-  const _t10 = _template("<div>10", 2);
-  const _t11 = _template("<div>11", 2);
-  const _t12 = _template("<div>12", 2);
-  (() => {
-  	const _n0 = _createIfChain(() => c0 ? 0 : c1 ? 1 : c2 ? 2 : c3 ? 3 : c4 ? 4 : c5 ? 5 : c6 ? 6 : c7 ? 7 : c8 ? 8 : c9 ? 9 : c10 ? 10 : c11 ? 11 : 12, [
-  		_t0,
-  		_t1,
-  		_t2,
-  		_t3,
-  		_t4,
-  		_t5,
-  		_t6,
-  		_t7,
-  		_t8,
-  		_t9,
-  		_t10,
-  		_t11,
-  		_t12
-  	], [
-  		33,
-  		33,
-  		33,
-  		33,
-  		33,
-  		33,
-  		33,
-  		33,
-  		33,
-  		33,
-  		33,
-  		33,
-  		33
-  	], 3328);
-  	return _n0;
-  })();
-  "#);
+  assert!(code.contains("switch (_i)"), "{code}");
+  assert!(code.contains("default: return _t12();"), "{code}");
+  assert!(
+    code.contains(&format!(
+      "}}, {}, 8191)",
+      VaporIfFlags::Chain as i32 | keyed_index(0)
+    )),
+    "{code}"
+  );
 }
 
 #[test]
 fn long_if_chain_reserves_its_index_range() {
-  // 12 `v-if` nodes took indexes 0-11; the chain's 13 keys span 7 indexes
+  // the chain's 13 keys (12 branches + the empty state) are reserved from 0
   let code = transform(
     &format!("<>{}</>", if_chain(11, true)),
     Some(TransformOptions {
@@ -1005,14 +1005,17 @@ fn long_if_chain_reserves_its_index_range() {
   .code;
 
   assert!(
-    code.contains(&format!("], {});", keyed_index(12))),
+    code.contains(&format!(
+      "}}, {}, 8191)",
+      VaporIfFlags::Chain as i32 | keyed_index(0)
+    )),
     "{code}"
   );
 }
 
 #[test]
 fn long_if_chain_keeps_the_numbering_of_the_chains_around_it() {
-  // the two short chains keep 0 and 13; the long one is reserved after both
+  // the first chain takes keys 0-1, the long one 2-14, the last starts at 15
   let code = transform(
     &format!(
       "<><div v-if={{a}}>a</div><div v-else>b</div>{}<div v-if={{z}}>z</div><div v-else>y</div></>",
@@ -1026,16 +1029,33 @@ fn long_if_chain_keeps_the_numbering_of_the_chains_around_it() {
   .code;
 
   assert!(
-    code.contains(&format!("], {});", keyed_index(14))),
+    code.contains(&format!(
+      "}}, {}, 3)",
+      VaporIfFlags::Chain as i32 | keyed_index(0)
+    )),
     "{code}"
   );
-  assert_eq!(code.matches("_createIfChain(").count(), 1, "{code}");
+  assert!(
+    code.contains(&format!(
+      "}}, {}, 8191)",
+      VaporIfFlags::Chain as i32 | keyed_index(2)
+    )),
+    "{code}"
+  );
+  assert!(
+    code.contains(&format!(
+      "}}, {}, 3)",
+      VaporIfFlags::Chain as i32 | keyed_index(15)
+    )),
+    "{code}"
+  );
+  assert_eq!(code.matches("_createIf(").count(), 3, "{code}");
 }
 
 #[test]
-fn long_ternary_chain_flattens_past_the_threshold() {
-  // nested conditional expressions fold into the same IR shape as `v-else-if`,
-  // so they hit the same nested `createIf` depth
+fn long_ternary_chain_flattens_into_a_single_create_if() {
+  // nested conditional expressions fold into the same chain protocol as
+  // `v-else-if`
   let mut expr = String::from("z");
   for i in (0..=12).rev() {
     expr = format!("c{i} ? <i>{i}</i> : {expr}");
@@ -1049,9 +1069,10 @@ fn long_ternary_chain_flattens_past_the_threshold() {
   )
   .code;
 
-  assert!(code.contains("_createIfChain("), "{code}");
-  assert!(!code.contains("_createIf("), "{code}");
+  assert!(!code.contains("_createIfChain"), "{code}");
+  assert_eq!(code.matches("_createIf(").count(), 1, "{code}");
   assert!(code.contains("c12 ? 12 : 13,"), "{code}");
+  assert!(code.contains("switch (_i)"), "{code}");
 }
 
 #[test]
@@ -1076,8 +1097,12 @@ fn long_ternary_chain_with_a_static_head_stays_live() {
   )
   .code;
 
+  assert!(code.contains("() => false ? 0 :"), "{code}");
   assert!(
-    !code.contains(&format!("], {});", VaporIfFlags::Once as i32)),
+    code.contains(&format!(
+      ", {},",
+      VaporIfFlags::Chain as i32 | keyed_index(0)
+    )),
     "{code}"
   );
 }
@@ -1093,15 +1118,14 @@ fn long_if_chain_selects_the_empty_state_without_v_else() {
   )
   .code;
 
-  // the selector lands on `blocks.length`, whose branch flags entry is EMPTY
-  assert!(code.contains("c11 ? 11 : 12,"), "{code}");
-  assert!(code.contains("\t\t0\n\t], "), "{code}");
+  // the selector falls through to `~branches.length`
+  assert!(code.contains("c11 ? 11 : -13,"), "{code}");
+  assert_eq!(code.matches("_createIf(").count(), 1, "{code}");
 }
 
 #[test]
 fn long_if_chain_omits_default_branch_flags() {
-  // a `v-else` branch is described by the last entry too, so it also stays a
-  // scoped single root rather than the empty state
+  // every branch is scoped here, so the masks are omitted after the flags
   for with_else in [false, true] {
     let mut src = String::from("<><div v-if={c0}>{m0}</div>");
     for i in 1..=11 {
@@ -1120,8 +1144,45 @@ fn long_if_chain_omits_default_branch_flags() {
     )
     .code;
 
-    assert!(code.contains("\n\t], null, "), "{code}");
+    assert!(
+      code.contains(&format!(
+        ", {})",
+        VaporIfFlags::Chain as i32 | keyed_index(0)
+      )),
+      "{code}"
+    );
   }
+}
+
+#[test]
+fn long_if_chain_packs_masks_beyond_32_branches_into_words() {
+  // branch 32 is the only static single-root one, so its bit lands in the
+  // second word of the no-scope mask
+  let mut src = String::from("<><div v-if={c0}>{m0}</div>");
+  for i in 1..=33 {
+    if i == 32 {
+      src.push_str("<div v-else-if={c32}>static</div>");
+    } else {
+      src.push_str(&format!("<div v-else-if={{c{i}}}>{{m{i}}}</div>"));
+    }
+  }
+  src.push_str("</>");
+  let code = transform(
+    &src,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+
+  assert!(
+    code.contains(&format!(
+      "}}, {}, [0, 1])",
+      VaporIfFlags::Chain as i32 | keyed_index(0)
+    )),
+    "{code}"
+  );
 }
 
 #[test]
@@ -1139,7 +1200,17 @@ fn long_if_chain_v_once_on_the_head_freezes_the_selection() {
   .code;
 
   assert!(
-    code.contains(&format!("], {});", VaporIfFlags::Once as i32)),
+    code.contains(&format!(
+      ", {},",
+      VaporIfFlags::Once as i32 | VaporIfFlags::Chain as i32
+    )),
+    "{code}"
+  );
+  assert!(
+    !code.contains(&format!(
+      "}}, {}",
+      VaporIfFlags::Once as i32 | VaporIfFlags::Chain as i32 | keyed_index(0)
+    )),
     "{code}"
   );
 }
@@ -1160,7 +1231,10 @@ fn long_if_chain_static_condition_keeps_the_selector_live() {
 
   assert!(code.contains("() => false ? 0"), "{code}");
   assert!(
-    !code.contains(&format!("], {});", VaporIfFlags::Once as i32)),
+    code.contains(&format!(
+      ", {}, 8191)",
+      VaporIfFlags::Chain as i32 | keyed_index(0)
+    )),
     "{code}"
   );
 }
@@ -1221,12 +1295,15 @@ fn ternary_in_template_v_for_keeps_its_branch_shape() {
   const _t1 = _template("<b>no");
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
-  		const _n2 = _createIf(() => _for_item0.value.ok, () => {
-  			const _n4 = _t0();
-  			const _x4 = _child(_n4, true);
-  			_setNodes(_x4, () => _for_item0.value.text);
-  			return _n4;
-  		}, _t1, 261);
+  		const _n2 = _createIf(() => _for_item0.value.ok ? 0 : 1, (_i) => {
+  			if (_i === 0) {
+  				const _n4 = _t0();
+  				const _x4 = _child(_n4, true);
+  				_setNodes(_x4, () => _for_item0.value.text);
+  				return _n4;
+  			}
+  			return _t1();
+  		}, 10);
   		return _n2;
   	}, void 0, 80);
   	return _n0;
