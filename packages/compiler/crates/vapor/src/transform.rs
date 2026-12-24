@@ -33,9 +33,7 @@ pub mod v_slots;
 pub mod v_text;
 
 use crate::generate::CodegenContext;
-use crate::transform::transform_element::{
-  is_keep_alive_tag, is_select_value_key, is_transition_tag, props_may_contain_select_value,
-};
+use crate::transform::transform_element::{is_keep_alive_tag, is_transition_tag};
 use crate::transform::transform_key::transform_key;
 use crate::{
   ir::{
@@ -199,6 +197,11 @@ pub struct TransformContext<'a> {
   // aside) or of a slot template, or a v-if branch of either. Replaced when a
   // parent's children transform starts, like `grandparent_node_span`
   pub is_slot_root: RefCell<bool>,
+  // whether the node sits in a single-root chain of template wrappers inside
+  // a Transition (a slot outlet fallback or `<template v-if>` chain): a
+  // select there receives fallthrough attrs from the Transition, so it owns
+  // its selection sync. Replaced when a parent's children transform starts.
+  pub is_transition_template_chain: RefCell<bool>,
 
   pub parent_directives: RefCell<Directives<'a>>,
 }
@@ -239,6 +242,7 @@ impl<'a> TransformContext<'a> {
       parent_dynamic: RefCell::new(IRDynamicInfo::new()),
       grandparent_node_span: RefCell::new(SPAN),
       is_slot_root: RefCell::new(false),
+      is_transition_template_chain: RefCell::new(false),
       ir: Rc::new(RefCell::new(RootIRNode::default())),
       block: RefCell::new(BlockIRNode::new()),
       parent_directives: RefCell::new(Directives::default()),
@@ -342,6 +346,31 @@ impl<'a> TransformContext<'a> {
     context_block.effect.push(IREffect {
       operations: vec![operation],
       order,
+      once: false,
+      no_lift: false,
+    });
+  }
+
+  // Registers an effect that carries no reactive dependency of its own
+  // (`once`), still placed by its order key and emitted as a plain operation
+  // at that sorted position.
+  pub fn register_ordered_effect(
+    &self,
+    context_block: &mut BlockIRNode<'a>,
+    operation: OperationNode<'a>,
+    get_effect_order: Option<GetOrder<'a>>,
+    once: bool,
+  ) {
+    let order = if let Some(get_effect_order) = get_effect_order {
+      get_effect_order.borrow_mut()()
+    } else {
+      self.allocate_order()
+    };
+    context_block.effect.push(IREffect {
+      operations: vec![operation],
+      order,
+      once,
+      no_lift: false,
     });
   }
 
@@ -352,21 +381,18 @@ impl<'a> TransformContext<'a> {
   // v-model needs the initial DOM props applied first (the runtime picks the
   // text / checkbox / radio implementation from them), listeners on the same
   // element run after v-model's own so a handler for the same event sees the
-  // updated value, as in vdom, and a select's value waits for its options:
-  // all of them move behind every other operation and effect. The block
-  // operations' boundaries then become indexes into the settled arrays.
+  // updated value, as in vdom: both move behind every other operation and
+  // effect. The block operations' boundaries then become indexes into the
+  // settled arrays.
   pub fn finalize_block(&self, block: &mut BlockIRNode<'a>) {
     block.effect.sort_by_key(|effect| effect.order);
 
     let model_elements: Vec<i32> = block.operation.iter().filter_map(v_model_element).collect();
-    let select_value_elements = mem::take(&mut block.select_value_elements);
-    let is_deferred = |operation: &OperationNode<'a>| {
-      is_v_model_listener(operation, &model_elements)
-        || is_select_value_operation(operation, &select_value_elements)
-    };
+    let is_deferred =
+      |operation: &OperationNode<'a>| is_v_model_listener(operation, &model_elements);
 
     let mut operation_indexes = None;
-    if model_elements.is_empty() && select_value_elements.is_empty() {
+    if model_elements.is_empty() {
       block.deferred_operation_index = block.operation.len();
       block.deferred_effect_index = block.effect.len();
     } else {
@@ -494,6 +520,11 @@ impl<'a> TransformContext<'a> {
     } else {
       *self.is_slot_root.borrow()
     };
+    let is_transition_template_chain = if is_v_for {
+      self.is_transition_template_chain.replace(false)
+    } else {
+      *self.is_transition_template_chain.borrow()
+    };
 
     *context_block = ir;
     if is_v_for {
@@ -510,6 +541,7 @@ impl<'a> TransformContext<'a> {
       *self.template_root.borrow_mut() = template_root;
       *self.children_template.borrow_mut() = children_template;
       *self.is_slot_root.borrow_mut() = is_slot_root;
+      *self.is_transition_template_chain.borrow_mut() = is_transition_template_chain;
       if is_v_for {
         *self.in_v_for.borrow_mut() -= 1;
       }
@@ -894,7 +926,7 @@ fn resolve_effect_boundaries<'a>(
 }
 
 // The element a built-in v-model applies to, `None` for every other operation.
-fn v_model_element(operation: &OperationNode<'_>) -> Option<i32> {
+pub(crate) fn v_model_element(operation: &OperationNode<'_>) -> Option<i32> {
   match operation {
     OperationNode::Directive(operation) if operation.builtin && operation.name == "model" => {
       Some(operation.element)
@@ -911,32 +943,13 @@ fn is_native_on_prop(prop: &IRProp<'_>) -> bool {
     )
 }
 
-// A select's value binding is applied after the children: the value is a no-op
-// while the options it selects among are still missing (#1318).
-fn is_select_value_operation<'a>(
-  operation: &OperationNode<'a>,
-  select_value_elements: &[i32],
-) -> bool {
-  if select_value_elements.is_empty() {
-    return false;
-  }
-  match operation {
-    OperationNode::SetProp(operation) => {
-      select_value_elements.contains(&operation.element)
-        && is_select_value_key(&operation.prop.key, operation.prop.modifier)
-    }
-    OperationNode::SetDynamicProps(operation) => {
-      select_value_elements.contains(&operation.element)
-        && props_may_contain_select_value(&operation.props)
-    }
-    _ => false,
-  }
-}
-
 // Listeners on a v-model element are deferred until after the model
 // application, so their handlers see the value the model already updated, as
 // in vdom where the directive `created` hook runs before the props.
-fn is_v_model_listener<'a>(operation: &OperationNode<'a>, model_elements: &[i32]) -> bool {
+pub(crate) fn is_v_model_listener<'a>(
+  operation: &OperationNode<'a>,
+  model_elements: &[i32],
+) -> bool {
   if model_elements.is_empty() {
     return false;
   }

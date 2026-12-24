@@ -1423,3 +1423,185 @@ fn single_class_toggle_in_a_list_uses_set_class() {
   );
   assert!(!code.contains("_setClassName"), "{code}");
 }
+
+// upstream: `preserves row initialization order with a one-time select value` (#16706)
+#[test]
+fn row_initialization_order_keeps_a_one_time_select_value() {
+  let code = transform(
+    r#"<div v-for={row in rows} key={row.id}><select value="x"><option value={row.id}>A</option></select><span class={{ active: row.id === selected }}>{row.id}</span></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(!code.contains("_createSelector("), "{code}");
+  assert!(!code.contains("_withOnce"), "{code}");
+  let option = code
+    .find("_setValue(_n2, _for_item0.value.id)")
+    .expect("{code}");
+  let value = code.find(r#"_setValue(_n3, "x")"#).expect("{code}");
+  assert!(option < value, "{code}");
+}
+
+// upstream: `lifts key-only option bindings when the select has no value to order`
+#[test]
+fn key_only_option_bindings_are_lifted_without_a_select_value() {
+  let code = transform(
+    r#"<div v-for={row in rows} key={row.id}><select><option value={row.id}>{row.id}</option></select></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains("_setValue(_n2, _for_item0.value.id)"),
+    "{code}"
+  );
+  assert!(!code.contains("_renderEffect("), "{code}");
+}
+
+// upstream: `notifies the select for list and individual option changes`
+#[test]
+fn select_option_list_notifies_on_list_and_option_changes() {
+  let code = transform(
+    r#"<div><select value={value}><option v-for={o in options} value={o.id}>{o.name}</option></select></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert_eq!(code.matches("_queueSelectUpdate(_n3)").count(), 2, "{code}");
+  assert!(code.contains("_setSelectValue(_n3, value, true)"), "{code}");
+}
+
+// upstream: `keeps owner updates when a list contains components`
+#[test]
+fn select_option_list_with_components_keeps_owner_updates() {
+  let code = transform(
+    r#"<div><select value={value}><MyOption v-for={o in options} value={o.id} /></select></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(!code.contains("_queueSelectUpdate"), "{code}");
+  assert!(code.contains("_setSelectValue(_n3, value)"), "{code}");
+}
+
+// upstream: `lifts a class selector on a select without moving its option bindings`
+#[test]
+fn select_class_selector_is_lifted_without_moving_option_bindings() {
+  let code = transform(
+    r#"<div v-for={row in rows} key={row.id}><select value={row.val} class={{ active: row.id === selected }}><option value={row.id}>A</option></select></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("_createSelector("), "{code}");
+  let value = code
+    .find("_setValue(_n2, _for_item0.value.id)")
+    .expect("{code}");
+  let select = code
+    .find("_setSelectValue(_n3, _for_item0.value.val)")
+    .expect("{code}");
+  assert!(value < select, "{code}");
+}
+
+// upstream: `keeps a local option list with static siblings and unrelated bindings`
+#[test]
+fn select_option_list_with_static_siblings_and_unrelated_bindings_stays_local() {
+  for binding in [r#"value={value}"#, r#"v-model={value}"#] {
+    let src = format!(
+      r#"<div><select {binding} onChange={{change}} disabled={{off}} class={{cls}} style={{style}} id={{id}} v-show={{show}} ref={{el}}><option value="">Choose</option><option v-for={{o in options}} value={{o.id}}>{{o.name}}</option><option value={{0}}>Other</option></select></div>"#
+    );
+    let code = transform(
+      &src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert_eq!(
+      code.matches("_queueSelectUpdate(_n0)").count(),
+      2,
+      "{src}: {code}"
+    );
+    assert!(
+      code.contains(if binding.starts_with("value") {
+        "_setSelectValue("
+      } else {
+        "_applySelectModel("
+      }),
+      "{src}: {code}"
+    );
+  }
+}
+
+// upstream: `keeps owner updates for untracked option changes`
+#[test]
+fn select_option_list_with_untracked_option_changes_keeps_owner_updates() {
+  for src in [
+    r#"<div><select value={value}><option v-for={o in options} v-option={o.value} /></select></div>"#,
+    r#"<div><select value={value}><option v-for={o in options} value={o.value} /><option value={other} /></select></div>"#,
+    r#"<div><select value={value}><option v-for={o in options} value={o.value} /><option>{other}</option></select></div>"#,
+    r#"<div><select value={value}><option v-for={o in options} value={o.value} /><option v-for={o in more} value={o.value} /></select></div>"#,
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert!(!code.contains("_queueSelectUpdate"), "{src}: {code}");
+    assert!(code.contains(", value)"), "{src}: {code}");
+    assert!(!code.contains(", value, true)"), "{src}: {code}");
+  }
+}
+
+// upstream: `keeps option list updates local regardless of the position of v-on`
+#[test]
+fn select_option_list_updates_stay_local_with_v_on_listeners() {
+  for binding in [r#"value={value}"#, r#"v-model={value}"#] {
+    for props in [
+      format!("v-on={{listeners}} {binding}"),
+      format!("{binding} v-on={{listeners}}"),
+    ] {
+      let src = format!(
+        r#"<div><select {props}><option v-for={{o in options}} value={{o}}>{{o}}</option></select></div>"#
+      );
+      let code = transform(
+        &src,
+        Some(TransformOptions {
+          vapor: true,
+          ..Default::default()
+        }),
+      )
+      .code;
+      assert!(code.contains("_queueSelectUpdate("), "{src}: {code}");
+    }
+  }
+}
+
+// upstream: `lifts a value selector on a static-option select`
+#[test]
+fn select_value_selector_is_lifted_on_a_static_option_select() {
+  let code = transform(
+    r#"<div v-for={row in rows} key={row.id}><select value={row.id === active ? 'b' : 'a'}><option>a</option><option>b</option></select></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("_createSelector("), "{code}");
+  assert!(!code.contains("_renderEffect("), "{code}");
+}

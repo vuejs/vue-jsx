@@ -11,11 +11,13 @@ use oxc_allocator::{CloneIn, GetAllocator, TakeIn};
 use oxc_span::{GetSpan, SPAN, Span};
 
 use crate::{
+  generate::prop::collect_dynamic_prop_names,
   ir::{
     component::{IRProp, IRProps, IRPropsDynamicExpression, IRPropsStatic},
     index::{
-      BlockIRNode, CreateComponentIRNode, DirectiveIRNode, DynamicFlag, OperationNode,
+      BlockIRNode, CreateComponentIRNode, DirectiveIRNode, DynamicFlag, OperationNode, SelectSync,
       SetBlockKeyIRNode, SetDynamicEventsIRNode, SetDynamicPropsIRNode, SetPropIRNode,
+      SyncSelectValueIRNode,
     },
   },
   transform::{
@@ -30,8 +32,8 @@ use crate::{
 use common::{
   check::{
     get_directive_name, get_namespace, is_always_close_tag, is_built_in_directive,
-    is_formatting_tag, is_html_annotation_xml, is_ignore_newline_tag, is_known_html_attr,
-    is_native_on, is_void_tag,
+    is_constant_node, is_formatting_tag, is_html_annotation_xml, is_ignore_newline_tag,
+    is_known_html_attr, is_native_on, is_void_tag,
   },
   directive::{Directives, resolve_directive, resolve_prop_name},
   dom::is_valid_html_nesting,
@@ -151,6 +153,8 @@ pub unsafe fn transform_element<'a>(
 
   let context_block_ptr = context_block as *mut BlockIRNode;
   let has_v_show = directives.v_show.is_some();
+  let single_root = context.is_single_root(parent_node);
+  let element_ptr: *const JSXElement = &**node;
   let props_result = build_props(
     directives,
     node,
@@ -161,8 +165,7 @@ pub unsafe fn transform_element<'a>(
     Rc::clone(&get_effect_order),
     Rc::clone(&get_operation_index),
   );
-
-  let single_root = context.is_single_root(parent_node);
+  let child_effect_start = unsafe { &*context_block_ptr }.effect.len();
 
   Some(Box::new(move || {
     if is_component {
@@ -201,6 +204,8 @@ pub unsafe fn transform_element<'a>(
         context,
         context_block,
         parent_node,
+        unsafe { &*element_ptr },
+        child_effect_start,
         Rc::clone(&get_effect_order),
         Rc::clone(&get_operation_index),
       );
@@ -251,6 +256,242 @@ pub(super) fn is_select_value_key(key: &Expression, modifier: Option<&str>) -> b
     && (modifier.is_none() || modifier == Some("."))
 }
 
+// Props that change the select's option set or selection state: a select
+// with one of them bound cannot delegate syncing to its option list.
+fn is_select_state_prop(key: &str) -> bool {
+  matches!(
+    key.to_ascii_lowercase().as_str(),
+    "multiple" | "size" | "selectedindex" | "innerhtml" | "innertext" | "textcontent" | "length"
+  )
+}
+
+fn is_select_state_prop_key(key: &Expression) -> bool {
+  matches!(key, Expression::StringLiteral(key) if is_select_state_prop(key.value.as_str().unwrap_or_default()))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum SelectBinding {
+  Model,
+  Value,
+}
+
+// A select can delegate re-syncing to a local v-for option list only when it
+// has no other reactive way to change its selection. Returns `Owner` when the
+// select has to re-sync itself, `Local` when its option list notifies it.
+fn is_select_fallthrough_root(single_root: bool, context: &TransformContext) -> bool {
+  single_root || *context.is_slot_root.borrow() || *context.is_transition_template_chain.borrow()
+}
+
+fn attribute_directive_name(name: &JSXAttributeName) -> String {
+  match name {
+    JSXAttributeName::Identifier(name) => {
+      let raw = name.name.as_str();
+      let base = resolve_prop_name(raw)[0];
+      get_directive_name(base).to_string()
+    }
+    JSXAttributeName::NamespacedName(name) => {
+      get_directive_name(name.namespace.name.as_str()).to_string()
+    }
+  }
+}
+
+fn has_model_directive(node: &JSXElement) -> bool {
+  node
+    .opening_element
+    .attributes
+    .iter()
+    .any(|item| match item {
+      JSXAttributeItem::Attribute(attr) => attribute_directive_name(&attr.name) == "model",
+      _ => false,
+    })
+}
+
+// Props that let a root select receive a value via fallthrough attrs or make
+// its selection depend on non-prop state (v-show, custom directives, refs).
+fn has_fallthrough_sync_trigger(node: &JSXElement) -> bool {
+  node.opening_element.attributes.iter().any(|item| {
+    let JSXAttributeItem::Attribute(attr) = item else {
+      return false;
+    };
+    let dir_name = attribute_directive_name(&attr.name);
+    if dir_name == "show" {
+      return true;
+    }
+    if dir_name == "bind" {
+      // `:ref="el"` in template syntax; local spells it `ref={el}`
+      let is_ref = match &attr.name {
+        JSXAttributeName::Identifier(name) => resolve_prop_name(name.name.as_str())[0] == "ref",
+        JSXAttributeName::NamespacedName(name) => name.name.name.as_str() == "ref",
+      };
+      return is_ref && matches!(attr.value, Some(JSXAttributeValue::ExpressionContainer(_)));
+    }
+    !is_built_in_directive(dir_name.as_str())
+  })
+}
+
+pub(super) fn option_has_custom_directive(option: &JSXElement) -> bool {
+  option.opening_element.attributes.iter().any(|item| {
+    let JSXAttributeItem::Attribute(attr) = item else {
+      return false;
+    };
+    let dir_name = attribute_directive_name(&attr.name);
+    !is_built_in_directive(dir_name.as_str())
+  })
+}
+
+// Whether the operation carries an element reference (upstream `'element' in
+// operation`); block operations reference their own id instead.
+fn operation_element(operation: &OperationNode) -> Option<i32> {
+  match operation {
+    OperationNode::SetText(operation) => Some(operation.element),
+    OperationNode::SetProp(operation) => Some(operation.element),
+    OperationNode::SyncSelectValue(operation) => Some(operation.element),
+    OperationNode::SetDynamicProps(operation) => Some(operation.element),
+    OperationNode::SetDynamicEvents(operation) => Some(operation.element),
+    OperationNode::SetNodes(operation) => Some(operation.element),
+    OperationNode::SetHtml(operation) => Some(operation.element),
+    OperationNode::SetEvent(operation) => Some(operation.element),
+    OperationNode::SetTemplateRef(operation) => Some(operation.element),
+    OperationNode::Directive(operation) => Some(operation.element),
+    OperationNode::SetBlockKey(operation) => Some(operation.element),
+    _ => None,
+  }
+}
+
+// Run before registering the select's own prop effects. A constant option
+// value may need a setter to keep its type but has no reactive effect.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn resolve_select_sync<'a>(
+  node: &JSXElement<'a>,
+  context: &'a TransformContext<'a>,
+  context_block: &mut BlockIRNode<'a>,
+  binding: SelectBinding,
+  single_root: bool,
+  child_effect_start: usize,
+) -> Option<SelectSync> {
+  // Roots can receive selection props via fallthrough.
+  if is_select_fallthrough_root(single_root, context) {
+    return Some(SelectSync::Owner);
+  }
+  for item in &node.opening_element.attributes {
+    match item {
+      JSXAttributeItem::SpreadAttribute(_) => return Some(SelectSync::Owner),
+      JSXAttributeItem::Attribute(attr) => match &attr.name {
+        JSXAttributeName::NamespacedName(name) => {
+          let dir_name = get_directive_name(name.namespace.name.as_str());
+          let arg = name.name.name.as_str();
+          match dir_name {
+            "bind" => {
+              let key = camelize(Cow::Borrowed(arg));
+              if is_select_state_prop(key.as_ref())
+                || (binding == SelectBinding::Model && arg == "value")
+              {
+                return Some(SelectSync::Owner);
+              }
+            }
+            "html" | "text" => return Some(SelectSync::Owner),
+            "model" if binding != SelectBinding::Model => return Some(SelectSync::Owner),
+            _ if !is_built_in_directive(dir_name) => return Some(SelectSync::Owner),
+            _ => {}
+          }
+        }
+        JSXAttributeName::Identifier(name) => {
+          let raw = name.name.as_str();
+          let split = resolve_prop_name(raw);
+          let base = split[0];
+          let modifiers = &split[1..];
+          let dir_name = get_directive_name(base);
+          if dir_name == "bind" {
+            if base == "v-bind" {
+              // v-bind={attrs}
+              return Some(SelectSync::Owner);
+            }
+            // A static attribute is not a directive: it cannot change the
+            // selection at runtime.
+            let dynamic = matches!(attr.value, Some(JSXAttributeValue::ExpressionContainer(_)));
+            if raw.starts_with("v-") || dynamic {
+              let key = if modifiers.contains(&"camel") {
+                camelize(Cow::Borrowed(base))
+              } else {
+                Cow::Borrowed(base)
+              };
+              if is_select_state_prop(key.as_ref())
+                || (binding == SelectBinding::Model && key.as_ref() == "value")
+              {
+                return Some(SelectSync::Owner);
+              }
+            }
+          } else if dir_name == "html" || dir_name == "text" {
+            return Some(SelectSync::Owner);
+          } else if dir_name == "model" {
+            if binding != SelectBinding::Model {
+              return Some(SelectSync::Owner);
+            }
+          } else if !is_built_in_directive(dir_name) {
+            return Some(SelectSync::Owner);
+          }
+        }
+      },
+    }
+  }
+
+  if !context_block.dynamic.has_dynamic_child {
+    return None;
+  }
+  // Child effects register before the select's own props (and their effects).
+  let first = if child_effect_start < context_block.effect.len() {
+    context_block.effect.get(child_effect_start)
+  } else {
+    None
+  };
+  if let Some(first) = first
+    && let Some(operation) = first.operations.first()
+  {
+    let same_element = operation_element(operation)
+      .zip(context_block.dynamic.id)
+      .is_some_and(|(element, id)| element == id);
+    if !same_element {
+      return Some(SelectSync::Owner);
+    }
+  }
+
+  let mut list_index = None;
+  for (i, child) in context_block.dynamic.children.iter().enumerate() {
+    if child.has_dynamic_child {
+      return Some(SelectSync::Owner);
+    }
+    if child.operation.is_none() && child.id.is_none() {
+      continue;
+    }
+    // Custom directives can install their own effects outside the row's
+    // generated code, so the list cannot notify us of all option changes.
+    if !child.is_option {
+      return Some(SelectSync::Owner);
+    }
+    if let Some(operation) = &child.operation {
+      let is_candidate = matches!(
+        operation.as_ref(),
+        OperationNode::For(for_node) if !for_node.component
+      ) && !child.option_has_element_child;
+      if list_index.is_some() || !is_candidate {
+        return Some(SelectSync::Owner);
+      }
+      list_index = Some(i);
+    }
+  }
+  if let Some(index) = list_index {
+    let select_id = context.reference(&mut context_block.dynamic);
+    if let Some(OperationNode::For(for_node)) = context_block.dynamic.children[index]
+      .operation
+      .as_deref_mut()
+    {
+      for_node.render.select = Some(select_id);
+    }
+    return Some(SelectSync::Local);
+  }
+  None
+}
+
 fn is_class_key(key: &Expression) -> bool {
   matches!(
     key,
@@ -259,17 +500,6 @@ fn is_class_key(key: &Expression) -> bool {
       name.eq_ignore_ascii_case("class") || name.eq_ignore_ascii_case("classname")
     }
   )
-}
-
-pub(super) fn props_may_contain_select_value(props: &[IRProps]) -> bool {
-  props.iter().any(|props| match props {
-    Either3::A(props) => props
-      .iter()
-      .any(|p| is_select_value_key(&p.key, p.modifier)),
-    Either3::B(prop) => is_select_value_key(&prop.key, prop.modifier),
-    // a spread's keys are unknown at compile time
-    Either3::C(_) => true,
-  })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -283,21 +513,71 @@ pub fn transform_native_element<'a>(
   context: &'a TransformContext<'a>,
   context_block: &'a mut BlockIRNode<'a>,
   parent_node: &'a mut JSXChild<'a>,
+  node: &JSXElement<'a>,
+  child_effect_start: usize,
   get_effect_order: GetOrder<'a>,
   get_operation_index: GetIndex<'a>,
 ) {
   // SVG-ness comes from the namespace, not the tag name: elements like `<a>`
   // exist in both namespaces and take different prop helpers per namespace.
   let is_svg = ns == 1;
+  let is_select = tag == "select";
+  let child_effect_end = context_block.effect.len();
+  let mut has_select_value = is_select && matches!(&props_result.props, Either::A(_));
+  // Match VDOM's FULL_PROPS updates even when a literal spread was expanded.
+  let has_dynamic_keys = is_select
+    && node
+      .opening_element
+      .attributes
+      .iter()
+      .any(|item| match item {
+        JSXAttributeItem::SpreadAttribute(_) => true,
+        JSXAttributeItem::Attribute(attr) => matches!(
+          &attr.name,
+          JSXAttributeName::Identifier(name)
+            if matches!(name.name.as_str(), "v-on" | "v-bind")
+        ),
+      });
   let mut template = format!("<{tag}");
+
+  // v-model's option-list resolution needs the transformed children, so it
+  // runs here rather than while the directive is transformed.
+  if is_select && has_model_directive(node) {
+    let select_id = context_block.dynamic.id;
+    let has_model = context_block.operation.iter().any(|operation| {
+      matches!(
+        operation,
+        OperationNode::Directive(directive)
+          if directive.builtin && directive.name == "model" && Some(directive.element) == select_id
+      )
+    });
+    if has_model {
+      let local_select = !*context.in_v_once.borrow()
+        && resolve_select_sync(
+          node,
+          context,
+          context_block,
+          SelectBinding::Model,
+          single_root,
+          child_effect_start,
+        ) != Some(SelectSync::Owner);
+      for operation in &mut context_block.operation {
+        if let OperationNode::Directive(directive) = operation
+          && directive.builtin
+          && directive.name == "model"
+          && Some(directive.element) == select_id
+        {
+          directive.local_select = local_select;
+        }
+      }
+    }
+  }
 
   match props_result.props {
     Either::A(props) => {
       let element = context.reference(&mut context_block.dynamic);
       /* dynamic props */
-      if tag == "select" && props_may_contain_select_value(&props) {
-        context_block.select_value_elements.push(element);
-      }
+      let names = collect_dynamic_prop_names(&props).unwrap_or_default();
       context.register_effect(
         context_block,
         *context.in_v_once.borrow(),
@@ -309,9 +589,51 @@ pub fn transform_native_element<'a>(
         }),
         Some(get_effect_order),
         Some(Rc::clone(&get_operation_index)),
-      )
+      );
+      // v-once already sets these props after the children
+      if is_select && !*context.in_v_once.borrow() {
+        context.register_ordered_effect(
+          context_block,
+          OperationNode::SyncSelectValue(SyncSelectValueIRNode { element, names }),
+          None,
+          true,
+        );
+      }
     }
-    Either::B(props) => {
+    Either::B(mut props) => {
+      let value_prop_index = if is_select {
+        props
+          .iter()
+          .position(|prop| is_select_value_key(&prop.key, prop.modifier))
+      } else {
+        None
+      };
+      let select_sync = if is_select
+        && value_prop_index.is_some()
+        && !*context.in_v_once.borrow()
+        && (has_dynamic_keys
+          || !props[value_prop_index.unwrap()]
+            .values
+            .iter()
+            .all(is_constant_node))
+      {
+        resolve_select_sync(
+          node,
+          context,
+          context_block,
+          SelectBinding::Value,
+          single_root,
+          child_effect_start,
+        )
+      } else {
+        None
+      };
+      if let Some(index) = value_prop_index {
+        has_select_value = is_select;
+        let value_prop = props.remove(index);
+        props.push(value_prop);
+      }
+      let value_prop_index = value_prop_index.map(|_| props.len() - 1);
       // Native event bindings on svg elements need the runtime value to choose
       // prop vs attr, and one call per element keeps the dynamic prop cache
       // shared by these keys.
@@ -320,7 +642,7 @@ pub fn transform_native_element<'a>(
       let mut has_class_effect = false;
       let mut has_value_dep = false;
       let class_prop_count = props.iter().filter(|p| is_class_key(&p.key)).count();
-      for prop in props {
+      for (prop_index, prop) in props.into_iter().enumerate() {
         let values = &prop.values;
         let is_class_prop =
           matches!(&prop.key, Expression::StringLiteral(key) if key.value == "class");
@@ -333,6 +655,7 @@ pub fn transform_native_element<'a>(
         let is_value_prop = tag == "input"
           && prop.modifier.is_none()
           && matches!(&prop.key, Expression::StringLiteral(key) if key.value == "value");
+        let is_select_value = is_select && value_prop_index == Some(prop_index);
         // A v-show on a non-root element reads its display back off the element
         // when hydrating, which only a style bound at runtime provides: a folded
         // style never sets `$sty`, and the server's `display: none` would
@@ -385,31 +708,38 @@ pub fn transform_native_element<'a>(
             has_value_dep = true;
           }
           let element = context.reference(&mut context_block.dynamic);
-          if tag == "select" && is_select_value_key(&prop.key, prop.modifier) {
-            context_block.select_value_elements.push(element);
-          }
-          let is_effect = !context.is_operation(values.iter().collect())
+          let is_operation = context.is_operation(values.iter().collect());
+          let is_effect = !is_operation
             || (is_value_prop && has_effect)
             // Keep a static className after a preceding dynamic class.
             || (has_class_effect
               && matches!(&prop.key, Expression::StringLiteral(key) if key.value == "className"));
-          context.register_effect(
-            context_block,
-            !is_effect,
-            OperationNode::SetProp(SetPropIRNode {
-              set_prop: true,
-              prop,
-              element,
-              tag,
-              is_svg,
-              class_toggle,
-            }),
-            Some(Rc::clone(&get_effect_order)),
-            Some(Rc::clone(&get_operation_index)),
-          );
-          has_effect = has_effect || is_effect;
-          if is_class_prop {
-            has_class_effect = is_effect;
+          let operation = OperationNode::SetProp(SetPropIRNode {
+            set_prop: true,
+            prop,
+            element,
+            tag,
+            is_svg,
+            class_toggle,
+            select_sync: if is_select_value { select_sync } else { None },
+          });
+          if is_select_value && !*context.in_v_once.borrow() {
+            // like vdom, set a select's value after its children, since it
+            // needs the options to be rendered (#1318); a constant value
+            // still keeps its sorted position as a one-time effect
+            context.register_ordered_effect(context_block, operation, None, is_operation);
+          } else {
+            context.register_effect(
+              context_block,
+              !is_effect,
+              operation,
+              Some(Rc::clone(&get_effect_order)),
+              Some(Rc::clone(&get_operation_index)),
+            );
+            has_effect = has_effect || is_effect;
+            if is_class_prop {
+              has_class_effect = is_effect;
+            }
           }
         }
       }
@@ -432,6 +762,46 @@ pub fn transform_native_element<'a>(
           Some(get_effect_order),
           Some(Rc::clone(&get_operation_index)),
         );
+      }
+      // A root select without its own dynamic value binding can still receive
+      // one via fallthrough attrs and re-sync when its own effects update.
+      if is_select
+        && select_sync.is_none()
+        && !*context.in_v_once.borrow()
+        && is_select_fallthrough_root(single_root, context)
+        && !has_model_directive(node)
+        && (context_block.dynamic.has_dynamic_child
+          || context_block.effect.len() > *context.effect_index.borrow()
+          || has_fallthrough_sync_trigger(node))
+      {
+        let element = context.reference(&mut context_block.dynamic);
+        context.register_operation(
+          context_block,
+          OperationNode::SyncSelectValue(SyncSelectValueIRNode {
+            element,
+            names: Vec::new(),
+          }),
+          None,
+        );
+      }
+    }
+  }
+
+  // Lifted bindings run after the final value. Keep options and props
+  // affecting selection in order, but allow unrelated class selectors.
+  if has_select_value && *context.in_v_for.borrow() > 0 {
+    let effect_index = *context.effect_index.borrow();
+    for i in effect_index..context_block.effect.len() {
+      let is_child_effect = i >= child_effect_start && i < child_effect_end;
+      let effect = &mut context_block.effect[i];
+      if is_child_effect
+        || effect.operations.iter().any(|operation| match operation {
+          OperationNode::SetDynamicProps(_) => true,
+          OperationNode::SetProp(operation) => is_select_state_prop_key(&operation.prop.key),
+          _ => false,
+        })
+      {
+        effect.no_lift = true;
       }
     }
   }
@@ -895,6 +1265,7 @@ pub fn transform_prop<'a>(
         asset,
         builtin: false,
         model_type: None,
+        local_select: false,
         once: *context.in_v_once.borrow(),
       }),
       Some(Rc::clone(&get_operation_index)),

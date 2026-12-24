@@ -22,11 +22,9 @@ pub struct BlockIRNode<'a> {
   /// Whether the block's owner has only text/interpolation children (such a
   /// block cannot be a single root when hydrating).
   pub node_text_only: bool,
-  /// Elements carrying a `<select>` value binding: their value ops/effects
-  /// are deferred after the children, since a select's value only takes
-  /// effect once its options exist (#1318). Filled while transforming, read
-  /// by `TransformContext::finalize_block`.
-  pub select_value_elements: Vec<i32>,
+  /// The select containing this option list, notified after the block's
+  /// effects run so the selection follows option updates.
+  pub select: Option<i32>,
   /// The operations / effects from these indexes on run after every render
   /// effect: the block's v-model directives and the listeners and select
   /// values that depend on them, see `TransformContext::finalize_block`.
@@ -45,7 +43,7 @@ impl<'a> BlockIRNode<'a> {
       props: None,
       root: false,
       node_text_only: false,
-      select_value_elements: Vec::new(),
+      select: None,
       deferred_operation_index: 0,
       deferred_effect_index: 0,
     }
@@ -129,6 +127,15 @@ pub struct ForIRNode<'a> {
   pub effect_index: Option<u64>,
 }
 
+/// Who owns syncing a select's selection when its `value` prop updates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SelectSync {
+  /// The select itself re-syncs on every value update.
+  Owner,
+  /// An option list notifies the select after its rows update.
+  Local,
+}
+
 #[derive(Debug)]
 pub struct SetPropIRNode<'a> {
   pub set_prop: bool,
@@ -137,6 +144,15 @@ pub struct SetPropIRNode<'a> {
   pub tag: &'a str,
   pub is_svg: bool,
   pub class_toggle: bool,
+  pub select_sync: Option<SelectSync>,
+}
+
+#[derive(Debug)]
+pub struct SyncSelectValueIRNode {
+  pub element: i32,
+  /// Static prop keys merged with a spread, passed along for hydration
+  /// (inlined at codegen; upstream hoists them next to the templates).
+  pub names: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -220,6 +236,7 @@ pub struct DirectiveIRNode<'a> {
   pub builtin: bool,
   pub asset: bool,
   pub model_type: Option<&'a str>,
+  pub local_select: bool,
   // The helper creates its own effects, so a v-once site runs it in the once
   // ambient instead of eliding a compiler effect.
   pub once: bool,
@@ -292,6 +309,7 @@ pub enum OperationNode<'a> {
   For(ForIRNode<'a>),
   SetText(SetTextIRNode<'a>),
   SetProp(SetPropIRNode<'a>),
+  SyncSelectValue(SyncSelectValueIRNode),
   SetDynamicProps(SetDynamicPropsIRNode<'a>),
   SetDynamicEvents(SetDynamicEventsIRNode<'a>),
   SetNodes(SetNodesIRNode<'a>),
@@ -386,6 +404,11 @@ pub struct IRDynamicInfo<'a> {
   pub has_dynamic_child: bool,
   pub operation: Option<Box<OperationNode<'a>>>,
   pub access: Option<IRDynamicAccess>,
+  /// Direct `<option>` element without custom directives, so a select's option
+  /// list can notify it of selection changes.
+  pub is_option: bool,
+  /// Whether that option contains element children.
+  pub option_has_element_child: bool,
 }
 impl<'a> IRDynamicInfo<'a> {
   pub fn new() -> Self {
@@ -399,6 +422,8 @@ impl<'a> IRDynamicInfo<'a> {
       id: None,
       anchor: None,
       access: None,
+      is_option: false,
+      option_has_element_child: false,
     }
   }
 }
@@ -414,4 +439,9 @@ pub struct IREffect<'a> {
   /// Registration order key, settled into the emitted order by
   /// `TransformContext::finalize_block`.
   pub order: u64,
+  /// No reactive dependencies: emitted as a plain operation at its sorted
+  /// position instead of inside a render effect.
+  pub once: bool,
+  /// Kept in order instead of being lifted into a v-for selector pattern.
+  pub no_lift: bool,
 }

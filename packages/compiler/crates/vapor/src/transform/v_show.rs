@@ -30,6 +30,7 @@ pub fn transform_v_show<'a>(
       builtin: true,
       asset: false,
       model_type: None,
+      local_select: false,
       once: *context.in_v_once.borrow(),
     }),
     None,

@@ -99,6 +99,7 @@ pub fn transform_v_model<'a>(
   }
 
   if !model_type.is_empty() {
+    let local_select = false;
     let element = context.reference(&mut context_block.dynamic);
     context.register_operation(
       context_block,
@@ -110,6 +111,7 @@ pub fn transform_v_model<'a>(
         model_type: Some(model_type),
         builtin: true,
         asset: false,
+        local_select,
         once: *context.in_v_once.borrow(),
       }),
       None,

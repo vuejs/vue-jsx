@@ -165,16 +165,15 @@ pub fn gen_block_content<'a>(
 
         let drained = flush_effect_index.get();
         if drained < effect_end {
-          if let Some(statement) = gen_effects(
+          gen_effects(
+            statements,
             unsafe { &mut *context_block }
               .effect
               .drain(0..effect_end - drained)
               .collect::<_>(),
             context,
             context_block,
-          ) {
-            statements.push(statement);
-          };
+          );
           flush_effect_index.set(effect_end)
         }
       };
@@ -205,16 +204,15 @@ pub fn gen_block_content<'a>(
     context,
     unsafe { &mut *context_block },
   );
-  if let Some(statement) = gen_effects(
+  gen_effects(
+    &mut statements,
     unsafe { &mut *context_block }
       .effect
       .drain(0..deferred_effect_index - effect_index.get())
       .collect(),
     context,
     context_block,
-  ) {
-    statements.push(statement);
-  }
+  );
   if let Some(gen_extra_frag) = gen_effects_extra_frag {
     gen_extra_frag(&mut statements, unsafe { &mut *context_block })
   }
@@ -227,13 +225,12 @@ pub fn gen_block_content<'a>(
     context,
     unsafe { &mut *context_block },
   );
-  if let Some(statement) = gen_effects(
+  gen_effects(
+    &mut statements,
     mem::take(&mut unsafe { &mut *context_block }.effect),
     context,
     context_block,
-  ) {
-    statements.push(statement);
-  }
+  );
   statements.extend(gen_custom_directives(
     mem::take(&mut custom_directives.borrow_mut()),
     context,
@@ -264,17 +261,69 @@ pub fn gen_block_content<'a>(
 }
 
 fn gen_effects<'a>(
+  statements: &mut oxc_allocator::Vec<'a, Statement<'a>>,
+  effects: Vec<IREffect<'a>>,
+  context: &'a CodegenContext<'a>,
+  context_block: *mut BlockIRNode<'a>,
+) {
+  let mut group: Vec<IREffect<'a>> = Vec::new();
+  for effect in effects {
+    if effect.once {
+      if !group.is_empty()
+        && let Some(statement) = gen_reactive_effects(mem::take(&mut group), context, context_block)
+      {
+        statements.push(statement);
+      }
+      gen_operations(statements, effect.operations, None, context, unsafe {
+        &mut *context_block
+      });
+    } else {
+      group.push(effect);
+    }
+  }
+  if !group.is_empty()
+    && let Some(statement) = gen_reactive_effects(group, context, context_block)
+  {
+    statements.push(statement);
+  }
+}
+
+fn gen_reactive_effects<'a>(
   effects: Vec<IREffect<'a>>,
   context: &'a CodegenContext<'a>,
   context_block: *mut BlockIRNode<'a>,
 ) -> Option<Statement<'a>> {
   let ast = context.ast;
   let mut statements = ArenaVec::new_in(ast);
+  let has_effects = !effects.is_empty();
 
   for effect in effects {
     gen_operations(&mut statements, effect.operations, None, context, unsafe {
       &mut *context_block
     });
+  }
+
+  if has_effects && let Some(select) = unsafe { &*context_block }.select {
+    statements.push(Statement::new_expression_statement(
+      SPAN,
+      Expression::new_call_expression(
+        SPAN,
+        Expression::new_identifier(
+          SPAN,
+          Str::from_str_in(context.options.helper("_queueSelectUpdate"), ast),
+          ast,
+        ),
+        None,
+        ArenaVec::from_value_in(
+          Expression::new_identifier(SPAN, Str::from_str_in(&format!("_n{select}"), ast), ast)
+            .into(),
+          ast,
+        ),
+        false,
+        ast,
+      ),
+      ast,
+    ));
   }
 
   if statements.is_empty() {

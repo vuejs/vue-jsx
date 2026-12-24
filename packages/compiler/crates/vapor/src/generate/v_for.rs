@@ -9,6 +9,7 @@ use rustc_hash::FxHashMap as HashMap;
 use std::mem;
 
 use common::{
+  check::is_constant_node,
   expression::{gen_getter, is_globally_allowed},
   patch_flag::VaporVForFlags,
   walk::WalkIdentifiers,
@@ -23,6 +24,7 @@ use crate::{
     text::gen_set_text,
   },
   ir::index::{BlockIRNode, ForIRNode, IRDynamicInfo, IREffect, OperationNode},
+  transform::{is_v_model_listener, v_model_element},
 };
 
 pub fn gen_for<'a>(
@@ -51,7 +53,33 @@ pub fn gen_for<'a>(
   let key_span = key.as_ref().map(|key| key.span()).unwrap_or(SPAN);
   let index_span = index.as_ref().map(|index| index.span()).unwrap_or(SPAN);
 
-  let source_expr = gen_getter(gen_expression(source, context, None, false), ast);
+  let notify_select = render.select;
+  let source = gen_expression(source, context, None, false);
+  let source = if let Some(select) = notify_select {
+    let notify_call = Expression::new_call_expression(
+      SPAN,
+      Expression::new_identifier(
+        SPAN,
+        Str::from_str_in(context.options.helper("_queueSelectUpdate"), ast),
+        ast,
+      ),
+      None,
+      ArenaVec::from_value_in(
+        Expression::new_identifier(SPAN, Str::from_str_in(&format!("_n{select}"), ast), ast).into(),
+        ast,
+      ),
+      false,
+      ast,
+    );
+    Expression::new_sequence_expression(
+      SPAN,
+      ArenaVec::from_array_in([notify_call, source], ast),
+      ast,
+    )
+  } else {
+    source
+  };
+  let source_expr = gen_getter(source, ast);
 
   let (depth, exit_scope) = context.enter_scope();
   let item_var = format!("_for_item{depth}");
@@ -233,6 +261,32 @@ pub fn gen_for<'a>(
                   for oper in effect.operations {
                     let _context_block = context_block as *mut BlockIRNode;
                     gen_operation(&mut body, oper, context, unsafe { &mut *_context_block });
+                  }
+                  if let Some(select) = notify_select {
+                    body.push(Statement::new_expression_statement(
+                      SPAN,
+                      Expression::new_call_expression(
+                        SPAN,
+                        Expression::new_identifier(
+                          SPAN,
+                          Str::from_str_in(context.options.helper("_queueSelectUpdate"), ast),
+                          ast,
+                        ),
+                        None,
+                        ArenaVec::from_value_in(
+                          Expression::new_identifier(
+                            SPAN,
+                            Str::from_str_in(&format!("_n{select}"), ast),
+                            ast,
+                          )
+                          .into(),
+                          ast,
+                        ),
+                        false,
+                        ast,
+                      ),
+                      ast,
+                    ));
                   }
                   statements.push(Statement::new_expression_statement(
                     SPAN,
@@ -461,6 +515,18 @@ fn get_single_returned_child<'a>(block: &'a BlockIRNode) -> Option<&'a IRDynamic
     .find(|&child| child.id.is_some_and(|i| i == id))
 }
 
+fn is_select_value_effect(effect: &IREffect<'_>) -> bool {
+  effect.once
+    && effect.operations.iter().any(|oper| match oper {
+      OperationNode::SyncSelectValue(_) => true,
+      OperationNode::SetProp(oper) => {
+        oper.tag == "select"
+          && matches!(&oper.prop.key, Expression::StringLiteral(key) if key.value == "value")
+      }
+      _ => false,
+    })
+}
+
 fn match_patterns<'a>(
   render: &mut BlockIRNode<'a>,
   key_prop: &Option<Expression<'a>>,
@@ -471,21 +537,67 @@ fn match_patterns<'a>(
   let mut selector_patterns = vec![];
   let mut key_only_binding_patterns = vec![];
 
-  if let Some(key_prop) = key_prop {
-    let key_content = key_prop.span().source_text(context.source_text);
-    for effect in render.effect.iter_mut() {
-      let effect_ptr = effect as *mut _;
-      if let Some(selector) =
-        match_selector_pattern(unsafe { &*effect_ptr }, key_content, id_map, context)
-      {
-        effect_patterns.push(mem::take(effect));
-        selector_patterns.push(selector);
-      } else if !effect.operations.is_empty()
-        && let Some(ast) = get_expression(unsafe { &*effect_ptr })
-        && key_content.eq(ast.span().source_text(context.source_text))
-      {
-        key_only_binding_patterns.push(mem::take(effect));
+  let Some(key_prop) = key_prop else {
+    return (
+      effect_patterns,
+      selector_patterns,
+      key_only_binding_patterns,
+    );
+  };
+  // Lifting past a one-time select value can also reorder sibling bindings.
+  if is_constant_node(key_prop) || render.effect.iter().any(is_select_value_effect) {
+    return (
+      effect_patterns,
+      selector_patterns,
+      key_only_binding_patterns,
+    );
+  }
+  let model_elements: Vec<i32> = render
+    .operation
+    .iter()
+    .filter_map(v_model_element)
+    .collect();
+  let mut last_ordered_prop: HashMap<i32, usize> = HashMap::default();
+  for (i, effect) in render.effect.iter().enumerate() {
+    if effect.once {
+      for operation in &effect.operations {
+        if let OperationNode::SetProp(operation) = operation {
+          last_ordered_prop.insert(operation.element, i);
+        }
       }
+    }
+  }
+
+  let key_content = key_prop.span().source_text(context.source_text);
+  for (index, effect) in render.effect.iter_mut().enumerate() {
+    if effect.once
+      || effect.no_lift
+      || effect.operations.iter().any(|operation| {
+        if is_v_model_listener(operation, &model_elements) {
+          return true;
+        }
+        match operation {
+          OperationNode::SetEvent(_) => true,
+          OperationNode::SetProp(operation) => last_ordered_prop
+            .get(&operation.element)
+            .is_some_and(|&last| index < last),
+          _ => false,
+        }
+      })
+    {
+      continue;
+    }
+    let effect_ptr = effect as *mut _;
+    if let Some(selector) =
+      match_selector_pattern(unsafe { &*effect_ptr }, key_content, id_map, context)
+    {
+      effect_patterns.push(mem::take(effect));
+      selector_patterns.push(selector);
+    } else if !effect.operations.is_empty()
+      && let Some(ast) = get_expression(unsafe { &*effect_ptr })
+      && key_content.eq(ast.span().source_text(context.source_text))
+    {
+      key_only_binding_patterns.push(mem::take(effect));
     }
   }
 

@@ -14,6 +14,7 @@ use crate::generate::html::gen_set_html;
 use crate::generate::key::{gen_key, gen_set_block_key};
 use crate::generate::prop::gen_dynamic_props;
 use crate::generate::prop::gen_set_prop;
+use crate::generate::prop::gen_sync_select_value;
 use crate::generate::slot_outlet::gen_slot_outlet;
 use crate::generate::template_ref::gen_set_template_ref;
 use crate::generate::text::gen_get_text_child;
@@ -127,6 +128,7 @@ pub fn gen_operation<'a>(
     OperationNode::For(oper) => gen_for(statements, oper, context, context_block),
     OperationNode::SetText(oper) => statements.push(gen_set_text(oper, context, false)),
     OperationNode::SetProp(oper) => statements.push(gen_set_prop(oper, context)),
+    OperationNode::SyncSelectValue(oper) => statements.push(gen_sync_select_value(oper, context)),
     OperationNode::SetDynamicProps(oper) => statements.push(gen_dynamic_props(oper, context)),
     OperationNode::SetDynamicEvents(oper) => statements.push(gen_set_dynamic_events(oper, context)),
     OperationNode::SetNodes(oper) => statements.push(gen_set_nodes(oper, context)),

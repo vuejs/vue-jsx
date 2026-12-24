@@ -2177,7 +2177,7 @@ fn a_select_value_binding_is_applied_after_its_children() {
   )
   .code;
   let create_if = code.find("_createIf(").expect("{code}");
-  let value = code.rfind("_setValue(").expect("{code}");
+  let value = code.rfind("_setSelectValue(").expect("{code}");
   assert!(value > create_if, "{code}");
 }
 
@@ -2194,10 +2194,14 @@ fn a_select_constant_value_is_applied_after_its_children() {
   let create_if = code.find("_createIf(").expect("{code}");
   let value = code.rfind("_setValue(").expect("{code}");
   assert!(value > create_if, "{code}");
+  assert!(!code.contains("_setSelectValue"), "{code}");
+  assert!(code.contains("_syncSelectValue("), "{code}");
 }
 
+// A select's spread props are applied in their sorted position while the
+// selection itself is still synced after its children (#1318, #16706).
 #[test]
-fn a_select_spread_value_binding_is_applied_after_its_children() {
+fn a_select_spread_value_binding_is_synced_after_its_children() {
   let code = transform(
     r#"<select {...{ value: sel }}>{loaded ? <option value="a">A</option> : null}</select>"#,
     Some(TransformOptions {
@@ -2206,9 +2210,12 @@ fn a_select_spread_value_binding_is_applied_after_its_children() {
     }),
   )
   .code;
+  let dynamic_props = code.find("_setDynamicProps(").expect("{code}");
   let create_if = code.find("_createIf(").expect("{code}");
-  let value = code.rfind("_setDynamicProps(").expect("{code}");
-  assert!(value > create_if, "{code}");
+  let sync = code.rfind("_syncSelectValue(").expect("{code}");
+  assert!(dynamic_props < create_if, "{code}");
+  assert!(sync > create_if, "{code}");
+  assert!(!code.contains("_setSelectValue"), "{code}");
 }
 
 #[test]

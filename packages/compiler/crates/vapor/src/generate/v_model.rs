@@ -21,12 +21,36 @@ pub fn gen_v_model<'a>(
   let DirectiveIRNode {
     model_type,
     element,
+    local_select,
     dir: DirectiveNode { exp, modifiers, .. },
     ..
   } = oper;
   let Some(exp) = exp else {
     unreachable!();
   };
+  let mut arguments = ArenaVec::new_in(ast);
+  arguments.push(
+    Expression::new_identifier(SPAN, Str::from_str_in(&format!("_n{element}"), ast), ast).into(),
+  );
+  // getter
+  arguments.push(
+    gen_getter(
+      gen_expression(exp.clone_in(ast.allocator()), context, None, false),
+      ast,
+    )
+    .into(),
+  );
+  // setter
+  arguments.push(gen_model_handler(exp, context).into());
+  // modifiers
+  if !modifiers.is_empty() {
+    arguments.push(Expression::ObjectExpression(gen_directive_modifiers(modifiers, ast)).into());
+  } else if local_select {
+    arguments.push(Expression::new_null_literal(SPAN, ast).into());
+  }
+  if local_select {
+    arguments.push(Expression::new_boolean_literal(SPAN, true, ast).into());
+  }
 
   Expression::new_call_expression(
     SPAN,
@@ -48,33 +72,7 @@ pub fn gen_v_model<'a>(
       ast,
     ),
     None,
-    ArenaVec::from_iter_in(
-      [
-        Some(
-          Expression::new_identifier(SPAN, Str::from_str_in(&format!("_n{element}"), ast), ast)
-            .into(),
-        ),
-        // getter
-        Some(
-          gen_getter(
-            gen_expression(exp.clone_in(ast.allocator()), context, None, false),
-            ast,
-          )
-          .into(),
-        ),
-        // setter
-        Some(gen_model_handler(exp, context).into()),
-        // modifiers
-        if !modifiers.is_empty() {
-          Some(Expression::ObjectExpression(gen_directive_modifiers(modifiers, ast)).into())
-        } else {
-          None
-        },
-      ]
-      .into_iter()
-      .flatten(),
-      ast,
-    ),
+    arguments,
     false,
     ast,
   )

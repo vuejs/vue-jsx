@@ -14,9 +14,11 @@ use oxc_span::SPAN;
 use crate::generate::CodegenContext;
 use crate::generate::event::gen_event_handler;
 use crate::generate::expression::gen_expression;
-use crate::ir::component::IRProp;
+use crate::ir::component::{IRProp, IRProps};
+use crate::ir::index::SelectSync;
 use crate::ir::index::SetDynamicPropsIRNode;
 use crate::ir::index::SetPropIRNode;
+use crate::ir::index::SyncSelectValueIRNode;
 use common::check::is_constant_node;
 use common::check::is_on;
 use common::check::is_simple_identifier;
@@ -99,6 +101,7 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
     tag,
     is_svg,
     class_toggle,
+    select_sync,
     ..
   } = oper;
 
@@ -119,7 +122,7 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
     arguments.push(gen_expression(key, context, None, false).into());
   }
   arguments.push(gen_prop_value(values, normalize, context).into());
-  if resolved_helper.is_svg {
+  if select_sync == Some(SelectSync::Local) || resolved_helper.is_svg {
     arguments.push(Expression::new_boolean_literal(SPAN, true, ast).into());
   }
 
@@ -129,7 +132,61 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
       SPAN,
       Expression::new_identifier(
         SPAN,
-        Str::from_str_in(context.options.helper(resolved_helper.name), ast),
+        Str::from_str_in(
+          context.options.helper(if select_sync.is_some() {
+            "_setSelectValue"
+          } else {
+            resolved_helper.name
+          }),
+          ast,
+        ),
+        ast,
+      ),
+      None,
+      arguments,
+      false,
+      ast,
+    ),
+    ast,
+  )
+}
+
+pub fn gen_sync_select_value<'a>(
+  oper: SyncSelectValueIRNode,
+  context: &'a CodegenContext<'a>,
+) -> Statement<'a> {
+  let ast = context.ast;
+  let mut arguments = ArenaVec::new_in(ast);
+  arguments.push(
+    Expression::new_identifier(
+      SPAN,
+      Str::from_str_in(&format!("_n{}", oper.element), ast),
+      ast,
+    )
+    .into(),
+  );
+  if !oper.names.is_empty() {
+    arguments.push(
+      Expression::new_array_expression(
+        SPAN,
+        ArenaVec::from_iter_in(
+          oper.names.iter().map(|name| {
+            Expression::new_string_literal(SPAN, Str::from_str_in(name, ast), None, ast).into()
+          }),
+          ast,
+        ),
+        ast,
+      )
+      .into(),
+    );
+  }
+  Statement::new_expression_statement(
+    SPAN,
+    Expression::new_call_expression(
+      SPAN,
+      Expression::new_identifier(
+        SPAN,
+        Str::from_str_in(context.options.helper("_syncSelectValue"), ast),
         ast,
       ),
       None,
@@ -889,8 +946,12 @@ pub fn gen_dynamic_props<'a>(
 // next to the templates - the runtime only reads it and the call rebuilds its
 // arguments on every effect run anyway, so it is inlined here.
 fn get_dynamic_prop_names<'a>(oper: &SetDynamicPropsIRNode<'a>) -> Option<Vec<String>> {
+  collect_dynamic_prop_names(&oper.props)
+}
+
+pub(crate) fn collect_dynamic_prop_names(props: &[IRProps]) -> Option<Vec<String>> {
   let mut names: Vec<String> = vec![];
-  for props in &oper.props {
+  for props in props {
     let Either3::A(props) = props else {
       continue;
     };

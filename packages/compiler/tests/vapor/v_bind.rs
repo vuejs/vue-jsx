@@ -1929,3 +1929,218 @@ fn static_class_name_after_dynamic_class_keeps_order() {
     assert!(class_pos < prop_pos, "{src}: {code}");
   }
 }
+
+// upstream: `sets a select value after its option effects` (#16706)
+#[test]
+fn select_value_bindings_route_through_select_helpers() {
+  for (src, setter) in [
+    (
+      r#"<select value={value}><option value={option} /></select>"#,
+      "_setSelectValue(",
+    ),
+    (
+      r#"<select value_prop={value}><option value={option} /></select>"#,
+      "_setSelectValue(",
+    ),
+    (
+      r#"<select {...attrs}><option value={option} /></select>"#,
+      "_syncSelectValue(",
+    ),
+    (
+      r#"<select {...{[key]: value}}><option value={option} /></select>"#,
+      "_syncSelectValue(",
+    ),
+    (
+      r#"<select value={'b'} v-on={listeners}><option value={option} /></select>"#,
+      "_setSelectValue(",
+    ),
+    (
+      r#"<select value={'b'} v-on={{}}><option value={option} /></select>"#,
+      "_setSelectValue(",
+    ),
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    let option_setter = code
+      .find("_setValue(")
+      .unwrap_or_else(|| panic!("{src}: {code}"));
+    let setter_pos = code.find(setter).unwrap_or_else(|| panic!("{src}: {code}"));
+    assert!(setter_pos > option_setter, "{src}: {code}");
+    assert!(!code.contains("_withOnce"), "{src}: {code}");
+  }
+}
+
+// upstream: `sets a constant select value after its option effects` (#16706)
+#[test]
+fn constant_select_values_keep_a_sorted_once_effect() {
+  for src in [
+    r#"<select value="b"><option value={option} /></select>"#,
+    r#"<select value={'b'}><option value={option} /></select>"#,
+    r#"<select value_prop={'b'}><option value={option} /></select>"#,
+    r#"<select value={'b'} onChange={handler}><option value={option} /></select>"#,
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    let option_setter = code
+      .find("option)")
+      .unwrap_or_else(|| panic!("{src}: {code}"));
+    let select_setter = code
+      .rfind(r#""b")"#)
+      .unwrap_or_else(|| panic!("{src}: {code}"));
+    assert!(select_setter > option_setter, "{src}: {code}");
+    assert_eq!(code.matches("_renderEffect(").count(), 1, "{src}: {code}");
+    assert!(!code.contains("_setSelectValue"), "{src}: {code}");
+    assert!(!code.contains("_withOnce"), "{src}: {code}");
+  }
+}
+
+// upstream: `keeps select value attributes before child effects` (#16706)
+#[test]
+fn select_value_attr_stays_before_child_effects() {
+  let code = transform(
+    r#"<select value_attr={value}><option value={option} /></select>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  let attr = code.find("_setAttr(").expect("{code}");
+  let option = code.find("_setValue(").expect("{code}");
+  assert!(attr < option, "{code}");
+  assert!(code.contains(r#""value""#), "{code}");
+  assert!(!code.contains("_withOnce"), "{code}");
+}
+
+// upstream: `keeps select value helpers inside v-once` (#16706)
+#[test]
+fn select_value_helpers_stay_inside_v_once() {
+  for (src, expected) in [
+    (
+      r#"<select v-once value={value}><option value="b" /></select>"#,
+      "_setValue(_n0, value)",
+    ),
+    (
+      r#"<select v-once {...attrs}><option value="b" /></select>"#,
+      "_setDynamicProps(_n0, [attrs])",
+    ),
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert!(code.contains(expected), "{src}: {code}");
+    assert!(!code.contains("_renderEffect"), "{src}: {code}");
+    assert!(!code.contains("_syncSelect"), "{src}: {code}");
+    assert!(!code.contains("_setSelectValue"), "{src}: {code}");
+  }
+}
+
+// upstream: `skips select sync helpers for nested static-option selects`
+#[test]
+fn nested_static_option_selects_skip_select_sync_helpers() {
+  let code = transform(
+    r#"<div><select value={value}><option value="a">A</option><option value="b">B</option></select></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("_setValue(_n0, value)"), "{code}");
+  assert!(!code.contains("_setSelectValue"), "{code}");
+  assert!(!code.contains("_syncSelect"), "{code}");
+  assert!(!code.contains("_withOnce"), "{code}");
+}
+
+// upstream: `skips select sync for constant numeric options and a change handler`
+#[test]
+fn constant_numeric_options_with_change_handler_skip_select_sync() {
+  let code = transform(
+    r#"<div><select value={value} onChange={change}><option value={1}>A</option><option value={2}>B</option></select></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("_setValue(_n1, 1)"), "{code}");
+  assert!(code.contains("_setValue(_n2, 2)"), "{code}");
+  assert!(code.contains("_setValue(_n0, value)"), "{code}");
+  assert!(!code.contains("_setSelectValue"), "{code}");
+}
+
+// upstream: `enables fallthrough select sync on dynamic root`
+#[test]
+fn root_dynamic_selects_sync_their_selection() {
+  for src in [
+    r#"<select><option v-for={o in options} value={o}>{o}</option></select>"#,
+    r#"<select disabled={busy}><option>a</option><option>b</option></select>"#,
+    r#"<select selectedIndex={index}><option>a</option><option>b</option></select>"#,
+    r#"<Transition><slot><select><option v-for={o in options} value={o}>{o}</option></select></slot></Transition>"#,
+    r#"<Transition><slot><template v-if={ok}><select><option v-for={o in options} value={o}>{o}</option></select></template></slot></Transition>"#,
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert!(code.contains("_syncSelectValue("), "{src}: {code}");
+  }
+}
+
+// upstream: `keeps owner select sync for a Transition slot fallback root with own :value`
+#[test]
+fn transition_slot_fallback_select_with_own_value_keeps_owner_sync() {
+  let code = transform(
+    r#"<Transition><slot><select value={value}><option>a</option><option>b</option></select></slot></Transition>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("_setSelectValue(_n"), "{code}");
+  assert!(code.contains(", value)"), "{code}");
+  assert!(!code.contains("_syncSelectValue"), "{code}");
+}
+
+// upstream: `omits fallthrough select sync`
+#[test]
+fn select_fallthrough_sync_is_omitted_when_not_applicable() {
+  for src in [
+    r#"<select><option>a</option><option>b</option></select>"#,
+    r#"<div><select><option v-for={o in options} value={o}>{o}</option></select></div>"#,
+    r#"<Transition><slot><div /><select><option v-for={o in options} value={o}>{o}</option></select></slot></Transition>"#,
+    r#"<Transition><slot><template v-for={r in rows}><select><option v-for={o in options} value={o}>{o}</option></select></template></slot></Transition>"#,
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert!(!code.contains("_syncSelectValue"), "{src}: {code}");
+  }
+}

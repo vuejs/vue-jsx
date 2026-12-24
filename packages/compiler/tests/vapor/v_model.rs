@@ -900,3 +900,93 @@ fn a_typescript_wrapper_on_a_component_target_is_unwrapped() {
   })();
   "#);
 }
+
+// upstream: `keeps a local option list with static siblings and unrelated bindings` (#16706)
+#[test]
+fn select_model_uses_local_option_list_updates() {
+  let code = transform(
+    r#"<div><select v-model={value}><option v-for={o in options} value={o}>{o}</option></select></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains("_applySelectModel(_n0, () => value, (_value) => value = _value, null, true)"),
+    "{code}"
+  );
+  assert_eq!(code.matches("_queueSelectUpdate(_n0)").count(), 2, "{code}");
+}
+
+#[test]
+fn nested_select_model_uses_local_sync_without_an_option_list() {
+  let code = transform(
+    "<div><select v-model={model} /></div>",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains("_applySelectModel(_n0, () => model, (_value) => model = _value, null, true)"),
+    "{code}"
+  );
+}
+
+// upstream: `keeps owner updates for select v-model with %s` (#16706)
+#[test]
+fn select_model_keeps_owner_updates_with_selection_state_bindings() {
+  for binding in [
+    "{...attrs}",
+    "{...{[key]: prop}}",
+    "multiple_attr={multi}",
+    "selectedIndex={index}",
+    "selected-index_camel={index}",
+    "length={length}",
+    "innerHTML={html}",
+    "textContent={text}",
+    "value={other}",
+    "v-custom={custom}",
+  ] {
+    let src = format!(
+      r#"<div><select v-model={{value}} {binding}><option v-for={{o in options}} value={{o}}>{{o}}</option></select></div>"#
+    );
+    let code = transform(
+      &src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert!(!code.contains("_queueSelectUpdate"), "{src}: {code}");
+    assert!(
+      code.contains("_applySelectModel(_n0, () => value, (_value) => value = _value)"),
+      "{src}: {code}"
+    );
+  }
+}
+
+// upstream: `keeps option list updates local regardless of the position of v-on`
+#[test]
+fn select_model_option_list_updates_stay_local_with_v_on_listeners() {
+  for props in [
+    "v-on={listeners} v-model={value}",
+    "v-model={value} v-on={listeners}",
+  ] {
+    let src = format!(
+      r#"<div><select {props}><option v-for={{o in options}} value={{o}}>{{o}}</option></select></div>"#
+    );
+    let code = transform(
+      &src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert!(code.contains("_queueSelectUpdate("), "{src}: {code}");
+  }
+}

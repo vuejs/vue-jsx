@@ -12,7 +12,7 @@ use crate::{
   transform::{
     TransformContext,
     transform_element::get_child_template_close_tags,
-    transform_element::{is_keep_alive_tag, is_transition_tag},
+    transform_element::{is_keep_alive_tag, is_transition_tag, option_has_custom_directive},
     transform_text::mark_non_template,
   },
 };
@@ -45,6 +45,7 @@ pub unsafe fn transform_children<'a>(
 
   let _node = node as *mut _;
   let parent_tag_name = directives.tag_name;
+  let parent_is_template = directives.is_template;
   let parent_is_component = directives.is_component && !directives.use_create_element;
   let parent_has_v_slot = directives.v_slot.is_some();
   let parent_has_v_for = directives.v_for.is_some();
@@ -125,6 +126,25 @@ pub unsafe fn transform_children<'a>(
   } else {
     Some(context.is_slot_root.replace(new_is_slot_root))
   };
+  let parent_is_transition_chain = *context.is_transition_template_chain.borrow();
+  let new_is_transition_chain = if is_block_wrapper_fragment {
+    parent_is_transition_chain
+  } else if is_transition_tag(parent_tag_name) {
+    true
+  } else if parent_tag_name == "template" || parent_is_template {
+    parent_is_transition_chain && has_single_root_child(children.iter())
+  } else {
+    false
+  };
+  let is_transition_chain = if new_is_transition_chain == parent_is_transition_chain {
+    None
+  } else {
+    Some(
+      context
+        .is_transition_template_chain
+        .replace(new_is_transition_chain),
+    )
+  };
   let _context_block = context_block as *mut BlockIRNode;
   let mut i = 0;
   if let Some(last) = children.last()
@@ -148,6 +168,17 @@ pub unsafe fn transform_children<'a>(
     let mut child_ns = 0;
     let mut next_is_interpolation = false;
     let is_text_child = matches!(&child, JSXChild::Text(_));
+    let (is_option, option_has_element_child) = if let JSXChild::Element(element) = &*child {
+      (
+        get_tag_name(element, context.options) == "option" && !option_has_custom_directive(element),
+        element
+          .children
+          .iter()
+          .any(|child| matches!(child, JSXChild::Element(_))),
+      )
+    } else {
+      (false, false)
+    };
     let exit_context = context.create(
       if is_text_child
         && let Some(next) = unsafe { &mut *children_ptr }.get_mut(i + 1)
@@ -236,9 +267,10 @@ pub unsafe fn transform_children<'a>(
       parent_dynamic.has_dynamic_child = true;
     }
 
-    parent_dynamic
-      .children
-      .insert(i, mem::take(&mut context_block.dynamic));
+    let mut child_dynamic = mem::take(&mut context_block.dynamic);
+    child_dynamic.is_option = is_option;
+    child_dynamic.option_has_element_child = option_has_element_child;
+    parent_dynamic.children.insert(i, child_dynamic);
 
     exit_context();
     i += 1;
@@ -247,6 +279,9 @@ pub unsafe fn transform_children<'a>(
   *context.grandparent_node_span.borrow_mut() = grandparent_node_span;
   if let Some(is_slot_root) = is_slot_root {
     *context.is_slot_root.borrow_mut() = is_slot_root;
+  }
+  if let Some(is_transition_chain) = is_transition_chain {
+    *context.is_transition_template_chain.borrow_mut() = is_transition_chain;
   }
   *context.if_head.borrow_mut() = grand_if_head;
   *context.if_tail.borrow_mut() = grand_if_tail;
