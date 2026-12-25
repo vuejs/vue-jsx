@@ -8,9 +8,7 @@ use crate::{
 };
 
 use common::{
-  check::is_constant_node,
-  directive::Directives,
-  error::ErrorCodes,
+  check::is_constant_node, directive::Directives, error::ErrorCodes,
   expression::jsx_attribute_value_to_expression,
 };
 

@@ -135,9 +135,7 @@ pub fn gen_if<'a>(
       let factory = get_single_template_factory(&branch);
       let is_last = i + 1 == total;
       if use_switch {
-        let test = (!is_last).then(|| {
-          Expression::new_numeric_literal(SPAN, i as f64, None, ast)
-        });
+        let test = (!is_last).then(|| Expression::new_numeric_literal(SPAN, i as f64, None, ast));
         let mut consequent = ArenaVec::new_in(ast);
         if let Some(template) = factory {
           consequent.push(return_template_call(template, ast));
@@ -184,11 +182,7 @@ pub fn gen_if<'a>(
           ast,
         );
         body.push(Statement::new_if_statement(
-          SPAN,
-          test,
-          consequent,
-          None,
-          ast,
+          SPAN, test, consequent, None, ast,
         ));
       }
     }
@@ -221,12 +215,7 @@ pub fn gen_if<'a>(
       None,
       params,
       None,
-      ArrowFunctionBody::FunctionBody(FunctionBody::boxed(
-        SPAN,
-        ArenaVec::new_in(ast),
-        body,
-        ast,
-      )),
+      ArrowFunctionBody::FunctionBody(FunctionBody::boxed(SPAN, ArenaVec::new_in(ast), body, ast)),
       ast,
     );
 
@@ -245,9 +234,8 @@ pub fn gen_if<'a>(
   arguments.push(selector.into());
   arguments.push(render.into());
   if flags.is_some() || no_scope_mask.is_some() || multi_root_mask.is_some() {
-    arguments.push(
-      Expression::new_numeric_literal(SPAN, flags.unwrap_or(0) as f64, None, ast).into(),
-    );
+    arguments
+      .push(Expression::new_numeric_literal(SPAN, flags.unwrap_or(0) as f64, None, ast).into());
     if no_scope_mask.is_some() || multi_root_mask.is_some() {
       arguments.push(
         no_scope_mask
@@ -325,9 +313,7 @@ fn gen_if_flags(in_chain: bool, once: bool, slot_root: bool, index: Option<i32>)
   if slot_root {
     flags |= VaporIfFlags::SlotRoot as i32;
   }
-  if !once
-    && let Some(index) = index
-  {
+  if !once && let Some(index) = index {
     flags |= (index + 1) << VaporIfFlags::IndexShift as i32;
   }
   (flags != 0).then_some(flags)
