@@ -357,15 +357,15 @@ export function setNodes(anchor: Node, ...values: any[]): Block {
   return anchor
 }
 
-/** A slot list in the shape `createComponent` takes under `$`: one entry per name, or
- * several when the children name their slots. */
+/** A slot descriptor in the shape `createComponent` takes under `$`: a single named slot,
+ * or a map when the children name their slots. */
 type VaporSlotEntry = { name: string; fn: VaporSlot }
 
-export function normalizeVaporSlots(slots: any): VaporSlotEntry | VaporSlotEntry[] {
+export function normalizeVaporSlots(slots: any): VaporSlotEntry | Map<string, { fn: VaporSlot }> {
   if (typeof slots === 'function') {
     return { name: 'default', fn: slots }
   } else if (Object.prototype.toString.call(slots) === '[object Object]' && !isBlock(slots)) {
-    return Object.entries(slots).map(([name, fn]) => ({ name, fn: fn as VaporSlot }))
+    return new Map(Object.entries(slots).map(([name, fn]) => [name, { fn: fn as VaporSlot }]))
   } else {
     return {
       name: 'default',

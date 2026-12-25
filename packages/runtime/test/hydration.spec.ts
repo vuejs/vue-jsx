@@ -249,17 +249,18 @@ test('hydrates a branch that renders text', async () => {
   const html = await serverHtml(['on'])
   expect(html).toBe('<div>on</div>')
 
-  // const _n0 = _createIf(() => on, () => _setNodes(_t0(), "on"), () => _setNodes(_t0(), "off"))
+  // const _n0 = _createIf(() => on ? 0 : 1, (_i) => { ... }, 10, 0, 3)
   const blank = template(' ')
   const tpl = template('<div>', 1)
   const container = await hydrate(html, () => {
     const node = tpl()
     setInsertionState(node as ParentNode)
     createIf(
-      () => on.value,
-      () => setNodes(blank() as Node, 'on'),
-      () => setNodes(blank() as Node, 'off'),
-      266,
+      () => (on.value ? 0 : 1),
+      (_i) => (_i === 0 ? setNodes(blank() as Node, 'on') : setNodes(blank() as Node, 'off')),
+      10,
+      0,
+      3,
     )
     return node as Node
   })

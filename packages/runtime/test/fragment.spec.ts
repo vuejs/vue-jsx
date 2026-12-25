@@ -467,8 +467,8 @@ test('mounts and hydrates nested Fragments', async () => {
 
 test('mounts and hydrates a Fragment with a conditional child', async () => {
   // <section><Fragment><b>x</b>{cond.value ? <i>y</i> : <u>z</u>}</Fragment></section>
-  // The conditional compiles to a dynamic `createIf`, whose dev anchor comment stays in
-  // the DOM.
+  // The conditional compiles to a dynamic `createIf` with a deferred anchor, so no
+  // anchor comment is created until a branch switch needs it.
   const cond = ref(true)
   const make = () => {
     const sec = template('<section>')()
@@ -479,10 +479,10 @@ test('mounts and hydrates a Fragment with a conditional child', async () => {
       () => {
         const b = template('<b>x</b>', 2)()
         const branch = createIf(
-          () => cond.value,
-          () => template('<i>y</i>', 2)(),
-          () => template('<u>z</u>', 2)(),
-          261,
+          () => (cond.value ? 0 : 1),
+          (_i) => (_i === 0 ? template('<i>y</i>', 2)() : template('<u>z</u>', 2)()),
+          10,
+          3,
         )
         return [b, branch]
       },
@@ -494,7 +494,7 @@ test('mounts and hydrates a Fragment with a conditional child', async () => {
   const el = document.createElement('div')
   createVaporApp(defineVaporComponent(make)).mount(el)
   await nextTick()
-  expect(el.innerHTML).toBe('<section><b>x</b><i>y</i><!--if--></section>')
+  expect(el.innerHTML).toBe('<section><b>x</b><i>y</i></section>')
   cond.value = false
   await nextTick()
   expect(el.innerHTML).toBe('<section><b>x</b><u>z</u><!--if--></section>')
@@ -512,10 +512,10 @@ test('mounts and hydrates a Fragment with a conditional child', async () => {
   container.innerHTML = html
   createVaporSSRApp(defineVaporComponent(make)).mount(container)
   await nextTick()
-  expect(container.innerHTML).toBe('<section><!--[--><b>x</b><u>z</u><!--if--><!--]--></section>')
+  expect(container.innerHTML).toBe('<section><b>x</b><u>z</u></section>')
   cond.value = true
   await nextTick()
-  expect(container.innerHTML).toBe('<section><!--[--><b>x</b><i>y</i><!--if--><!--]--></section>')
+  expect(container.innerHTML).toBe('<section><b>x</b><i>y</i><!--if--></section>')
 })
 
 test('mounts and hydrates a Fragment with a mapped list child', async () => {
