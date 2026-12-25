@@ -443,9 +443,9 @@ function createFragmentBlock(render: unknown): Block {
     if (typeof defaultSlot !== 'function') return []
     fn = defaultSlot as () => any
   }
-  // `createIf` flags: render once, and the block has several roots (a fragment range).
-  // Its once path also inserts the block through the caller's insertion state on mount.
-  return Vue.createIf(alwaysTrue, fn, undefined, 16 | 2) as Block
+  // `createIf` flags: render once (`ONCE`), and the block has several roots (a
+  // fragment range) so hydration claims the server's `<!--[-->`...`<!--]-->`.
+  return Vue.createIf(alwaysTrue, fn, 1, undefined, 1) as Block
 }
 
 const alwaysTrue = () => true
@@ -460,7 +460,7 @@ const alwaysTrue = () => true
  * also owns mismatch recovery for the block and restores hydration afterwards. */
 
 function inHydratingBlock<T>(fn: () => T): T {
-  return Vue.createIf(alwaysTrue, fn as () => Block, undefined, 16) as unknown as T
+  return Vue.createIf(alwaysTrue, fn as () => Block, 1) as unknown as T
 }
 
 /** Hydrate a `setNodes` run against the server nodes at `anchor`.
@@ -686,7 +686,7 @@ function hydrateNodes(anchor: Node, values: any[]): Block {
  * point. Its render is a no-op, so the node itself stays untouched. */
 function syncHydrationCursor(node: Node) {
   Vue.setInsertionState(undefined as any, node)
-  Vue.createIf(alwaysTrue, () => null as any, undefined, 16)
+  Vue.createIf(alwaysTrue, () => null as any, 1)
 }
 
 /** Leave the insertion state where the next block belongs, so a thunk that builds one

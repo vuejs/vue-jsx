@@ -11,6 +11,7 @@
 
 import {
   createApp,
+  createDynamicSlots,
   createIf,
   createVaporSSRApp,
   createVNode,
@@ -627,7 +628,9 @@ test('hydrates children a component receives as a plain value', async () => {
   const App = defineVaporComponent(() => {
     const node = template('<section>', 1)()
     setInsertionState(node as ParentNode)
-    const box = createComponent(Box, null, { $: [() => normalizeVaporSlots(item.value)] })
+    const box = createComponent(Box, null, {
+      $: createDynamicSlots([() => normalizeVaporSlots(item.value)]),
+    })
     setNodes(node, box)
     return node
   })
@@ -657,7 +660,9 @@ test('hydrates a number a component receives as a plain value', async () => {
   const App = defineVaporComponent(() => {
     const node = template('<section>', 1)()
     setInsertionState(node as ParentNode)
-    const box = createComponent(Box, null, { $: [() => normalizeVaporSlots(count.value)] })
+    const box = createComponent(Box, null, {
+      $: createDynamicSlots([() => normalizeVaporSlots(count.value)]),
+    })
     setNodes(node, box)
     return node
   })
@@ -688,7 +693,7 @@ test('hydrates a slot value that renders nothing', async () => {
     const node = template('<section>', 1)()
     setInsertionState(node as ParentNode)
     const box = createComponent(Box, null, {
-      $: [() => normalizeVaporSlots(on.value && 'x')],
+      $: createDynamicSlots([() => normalizeVaporSlots(on.value && 'x')]),
     })
     setNodes(node, box)
     return node

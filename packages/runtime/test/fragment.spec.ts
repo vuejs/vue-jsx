@@ -512,10 +512,10 @@ test('mounts and hydrates a Fragment with a conditional child', async () => {
   container.innerHTML = html
   createVaporSSRApp(defineVaporComponent(make)).mount(container)
   await nextTick()
-  expect(container.innerHTML).toBe('<section><b>x</b><u>z</u></section>')
+  expect(container.innerHTML).toBe('<section><!--[--><b>x</b><u>z</u><!--]--></section>')
   cond.value = true
   await nextTick()
-  expect(container.innerHTML).toBe('<section><b>x</b><i>y</i><!--if--></section>')
+  expect(container.innerHTML).toBe('<section><!--[--><b>x</b><i>y</i><!--if--><!--]--></section>')
 })
 
 test('mounts and hydrates a Fragment with a mapped list child', async () => {
