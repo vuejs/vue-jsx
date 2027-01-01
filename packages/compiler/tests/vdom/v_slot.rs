@@ -798,7 +798,7 @@ fn for_component_should_be_dynamic() {
   (() => {
   	const _cache = _createVNodeCache("c2c8427c");
   	return _openBlock(), _createElementBlock("div", null, [_createVNode(For, null, {
-  		default: (() => [_cache[0] || (_cache[0] = _createElementVNode("div", null, null, -1))]),
+  		default: () => [_cache[0] || (_cache[0] = _createElementVNode("div", null, null, -1))],
   		_: 1
   	})]);
   })();

@@ -107,7 +107,7 @@ export const normalizeSlots = (slots: any): Record<string, any> | Function => {
     (Object.prototype.toString.call(slots) === '[object Object]' && !isVNode(slots))
     ? slots
     : {
-        default: withCtx(() => [normalizeVNode(() => slots)]),
+        default: () => [normalizeVNode(() => slots)],
       }
 }
 

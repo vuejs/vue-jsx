@@ -1,6 +1,6 @@
 use oxc_allocator::{ArenaVec, TakeIn};
 use oxc_ast::ast::{
-  Argument, ArrayExpressionElement, ArrowFunctionBody, BindingPattern, ConditionalExpression,
+  ArrayExpressionElement, ArrowFunctionBody, BindingPattern, ConditionalExpression,
   Expression, FormalParameter, FormalParameterKind, FormalParameters, JSXAttributeValue, JSXChild,
   JSXElement, ObjectPropertyKind, PropertyKey, Statement, Str,
 };
@@ -105,6 +105,10 @@ pub fn build_slots<'a>(
   let tag_name = directives.tag_name;
   let is_fragment = tag_name == "Fragment" || tag_name == "_Fragment";
   let is_for_component = tag_name == "For";
+  // Without `optimize`, skip the compiled slot context wrapper (`withCtx`) to
+  // match babel-jsx output. There are no blocks or patch flags to keep track of.
+  // Fragment slots are unwrapped into plain children below, so they never need it.
+  let should_wrap_slot = context.options.optimize && !is_fragment && !is_for_component;
   let mut slots_properties = ArenaVec::new_in(ast);
   let mut dynamic_slots = ArenaVec::new_in(ast);
 
@@ -389,22 +393,7 @@ pub fn build_slots<'a>(
           // `v-slot:[foo]` — evaluated
           (_, slot_name) => slot_name.into(),
         },
-        Expression::new_call_expression(
-          SPAN,
-          Expression::new_identifier(
-            SPAN,
-            if is_for_component {
-              ""
-            } else {
-              context.options.helper("_withCtx")
-            },
-            ast,
-          ),
-          None,
-          ArenaVec::from_value_in(slot_function.into(), ast),
-          false,
-          ast,
-        ),
+        wrap_slot_function(slot_function, should_wrap_slot, context),
         false,
         ast,
       ))
@@ -413,56 +402,41 @@ pub fn build_slots<'a>(
 
   if on_component_slot_span.is_some() {
     if let Some(ObjectPropertyKind::ObjectProperty(prop)) = slots_properties.first_mut() {
-      prop.value = Expression::new_call_expression(
-        SPAN,
-        Expression::new_identifier(
+      prop.value = wrap_slot_function(
+        Expression::new_arrow_function_expression(
           SPAN,
-          if is_for_component {
-            ""
-          } else {
-            context.options.helper("_withCtx")
-          },
-          ast,
-        ),
-        None,
-        ArenaVec::from_value_in(
-          Expression::new_arrow_function_expression(
+          false,
+          None,
+          FormalParameters::boxed(
             SPAN,
-            false,
-            None,
-            FormalParameters::boxed(
-              SPAN,
-              FormalParameterKind::ArrowFormalParameters,
-              if let Some(span) = on_component_slot_value_span {
-                {
-                  ArenaVec::from_value_in(
-                    FormalParameter::new_plain(
-                      SPAN,
-                      BindingPattern::new_binding_identifier(
-                        span,
-                        span.source_text(context.source_text),
-                        ast,
-                      ),
+            FormalParameterKind::ArrowFormalParameters,
+            if let Some(span) = on_component_slot_value_span {
+              {
+                ArenaVec::from_value_in(
+                  FormalParameter::new_plain(
+                    SPAN,
+                    BindingPattern::new_binding_identifier(
+                      span,
+                      span.source_text(context.source_text),
                       ast,
                     ),
                     ast,
-                  )
-                }
-              } else {
-                ArenaVec::new_in(ast)
-              },
-              None,
-              ast,
-            ),
+                  ),
+                  ast,
+                )
+              }
+            } else {
+              ArenaVec::new_in(ast)
+            },
             None,
-            (gen_cache_node_list(&mut implicit_default_children, context)).into(),
             ast,
-          )
-          .into(),
+          ),
+          None,
+          (gen_cache_node_list(&mut implicit_default_children, context)).into(),
           ast,
         ),
-        false,
-        ast,
+        should_wrap_slot,
+        context,
       )
     }
   } else if !has_template_slots {
@@ -470,31 +444,13 @@ pub fn build_slots<'a>(
     slots_properties.push(ObjectPropertyKind::new_object_property(
       SPAN,
       PropertyKey::new_static_identifier(SPAN, "default", ast),
-      Expression::new_call_expression(
-        SPAN,
-        Expression::new_identifier(
-          SPAN,
-          Str::from_str_in(
-            if is_fragment || is_for_component {
-              ""
-            } else {
-              context.options.helper("_withCtx")
-            },
-            ast,
-          ),
+      wrap_slot_function(
+        gen_getter(
+          gen_cache_node_list(&mut implicit_default_children, context),
           ast,
         ),
-        None,
-        ArenaVec::from_value_in(
-          gen_getter(
-            gen_cache_node_list(&mut implicit_default_children, context),
-            ast,
-          )
-          .into(),
-          ast,
-        ),
-        false,
-        ast,
+        should_wrap_slot,
+        context,
       ),
       false,
       ast,
@@ -510,28 +466,13 @@ pub fn build_slots<'a>(
       slots_properties.push(ObjectPropertyKind::new_object_property(
         SPAN,
         PropertyKey::new_static_identifier(SPAN, "default", ast),
-        Expression::new_call_expression(
-          SPAN,
-          Expression::new_identifier(
-            SPAN,
-            if is_for_component {
-              ""
-            } else {
-              context.options.helper("_withCtx")
-            },
+        wrap_slot_function(
+          gen_getter(
+            gen_cache_node_list(&mut implicit_default_children, context),
             ast,
           ),
-          None,
-          ArenaVec::from_value_in(
-            gen_getter(
-              gen_cache_node_list(&mut implicit_default_children, context),
-              ast,
-            )
-            .into(),
-            ast,
-          ),
-          false,
-          ast,
+          should_wrap_slot,
+          context,
         ),
         false,
         ast,
@@ -569,9 +510,8 @@ pub fn build_slots<'a>(
         if let ObjectPropertyKind::ObjectProperty(mut prop) = prop
           && let PropertyKey::StaticIdentifier(key) = &prop.key
           && key.name == "default"
-          && let Expression::CallExpression(exp) = &mut prop.value
-          && let Some(Argument::ArrowFunctionExpression(value)) = exp.arguments.first_mut()
-          && let Some(expr) = match &mut value.body {
+          && let Expression::ArrowFunctionExpression(arrow) = &mut prop.value
+          && let Some(expr) = match &mut arrow.body {
             ArrowFunctionBody::FunctionBody(body) => match body.statements.get_mut(0) {
               Some(Statement::ExpressionStatement(stmt)) => {
                 Some(stmt.expression.take_in(&context.allocator))
@@ -677,5 +617,28 @@ fn gen_cache_node_list<'a>(
       children
     },
     &mut context.codegen_map.borrow_mut(),
+  )
+}
+
+fn wrap_slot_function<'a>(
+  slot_fn: Expression<'a>,
+  wrap: bool,
+  context: &'a TransformContext<'a>,
+) -> Expression<'a> {
+  if !wrap {
+    return slot_fn;
+  }
+  let ast = context.ast;
+  Expression::new_call_expression(
+    SPAN,
+    Expression::new_identifier(
+      SPAN,
+      Str::from_str_in(context.options.helper("_withCtx"), ast),
+      ast,
+    ),
+    None,
+    ArenaVec::from_value_in(slot_fn.into(), ast),
+    false,
+    ast,
   )
 }

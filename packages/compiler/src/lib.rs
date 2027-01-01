@@ -65,6 +65,8 @@ pub struct CompilerOptions {
   pub ssr: Option<bool>,
   /// Whether to enable compiler optimizations, including:
   /// - **Slots**: Detect if slots are stable for more efficient updates.
+  ///   When disabled, slot functions are emitted without the `withCtx`
+  ///   context wrapper, matching babel-jsx output.
   /// - **Cache**: Cache event handler to avoid recreating closures on each render.
   /// - **Block**: Enable block tree optimizations.
   ///
