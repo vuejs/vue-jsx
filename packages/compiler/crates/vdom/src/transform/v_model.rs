@@ -108,7 +108,7 @@ pub fn transform_v_model<'a>(
           SPAN,
           arg.clone_in(context.allocator),
           BinaryOperator::Addition,
-          Expression::new_string_literal(SPAN, "modifiers", None, ast),
+          Expression::new_string_literal(SPAN, "Modifiers", None, ast),
           ast,
         )
         .into()

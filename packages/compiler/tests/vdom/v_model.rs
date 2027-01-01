@@ -474,7 +474,7 @@ fn array_args() {
   	return _openBlock(), _createBlock(Comp, _normalizeProps({
   		[bar]: foo,
   		["onUpdate:" + bar]: _cache[0] || (_cache[0] = ($event) => foo = $event),
-  		[bar + "modifiers"]: {
+  		[bar + "Modifiers"]: {
   			modify1: true,
   			modify2: true
   		}
