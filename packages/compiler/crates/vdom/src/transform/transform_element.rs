@@ -92,7 +92,7 @@ pub unsafe fn transform_element<'a>(
   }
   let is_component = directives.is_component;
   let parent_span = parent_node.span();
-  let is_fragment = vnode_tag == "Fragment" || vnode_tag == "_Fragment";
+  let is_fragment = context.options.is_fragment(vnode_tag);
   // <svg>, <foreignObject> and <math> must be forced into blocks so that block
   // updates inside get proper isSVG flag at runtime. (#639, #643)
   // This is technically web-specific, but splitting the logic out of core

@@ -54,7 +54,7 @@ impl<'a> WalkIdentifiersMut<'a> {
     &mut self,
     id: &mut IdentifierReference<'a>,
   ) -> Option<Expression<'a>> {
-    if id.span.eq(&SPAN) && !id.name.eq("_cache") {
+    if id.span.eq(&SPAN) && id.name != self.options.binding_name("_cache") {
       return None;
     }
     let semantic = &self.options.semantic.borrow();

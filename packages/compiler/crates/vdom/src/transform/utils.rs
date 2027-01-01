@@ -10,15 +10,19 @@ use crate::{ast::NodeTypes, transform::TransformContext};
 fn get_unnormalized_props<'a>(
   props: &mut Expression<'a>,
   call_path: &mut Vec<&mut Expression<'a>>,
+  context: &TransformContext<'a>,
 ) -> *mut Expression<'a> {
   let _props = props as *mut _;
   if let Expression::CallExpression(props) = props
-    && ["_normalizeProps", "_guardReactiveProps"].contains(&props.callee_name().unwrap_or_default())
+    && let Some(callee) = props.callee_name()
+    && (callee == context.options.binding_name("_normalizeProps")
+      || callee == context.options.binding_name("_guardReactiveProps"))
   {
     call_path.push(unsafe { &mut *_props });
     return get_unnormalized_props(
       props.arguments.get_mut(0).unwrap().to_expression_mut(),
       call_path,
+      context,
     );
   }
   props
@@ -33,7 +37,9 @@ pub fn inject_prop<'a>(
   let NodeTypes::VNodeCall(node) = node else {
     if let NodeTypes::CacheExpression(expression) = node
       && let Expression::CallExpression(expression) = expression
-      && expression.callee.is_specific_id("_renderSlot")
+      && expression
+        .callee
+        .is_specific_id(context.options.binding_name("_renderSlot"))
     {
       for i in [2, 3, 4] {
         if expression.arguments.get(i).is_none() {
@@ -60,7 +66,7 @@ pub fn inject_prop<'a>(
   let mut parent_call = None;
   if let Some(mut props) = node.props.as_mut() {
     if let Expression::CallExpression(_) = props {
-      props = unsafe { &mut *get_unnormalized_props(props, &mut call_path) };
+      props = unsafe { &mut *get_unnormalized_props(props, &mut call_path, context) };
       parent_call = call_path.last_mut();
     }
     if let Expression::CallExpression(props) = props {
@@ -74,7 +80,7 @@ pub fn inject_prop<'a>(
       if let Some(first) = first
         && let Argument::ObjectExpression(first) = first
       {
-        if callee_name.eq("_toHandlers") {
+        if callee_name == context.options.binding_name("_toHandlers") {
           // #2366
           props_with_injection = Some(Expression::new_call_expression(
             SPAN,
@@ -213,7 +219,7 @@ pub fn inject_prop<'a>(
         && parent
           .callee_name()
           .unwrap_or_default()
-          .eq("_guardReactiveProps")
+          .eq(context.options.binding_name("_guardReactiveProps"))
       {
         let len = call_path.len();
         call_path.remove(len - 1);

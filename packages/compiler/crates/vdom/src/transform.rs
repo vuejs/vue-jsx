@@ -300,7 +300,7 @@ impl<'a> TransformContext<'a> {
     let index = *self.cache_index.borrow();
     let cache = ComputedMemberExpression::boxed(
       SPAN,
-      Expression::new_identifier(SPAN, Str::new_const("_cache"), ast),
+      Expression::new_identifier(SPAN, self.options.binding_name("_cache"), ast),
       Expression::new_identifier(SPAN, Str::from_str_in(&index.to_string(), ast), ast),
       false,
       ast,

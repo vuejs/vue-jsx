@@ -2,11 +2,14 @@ use napi_derive::napi;
 use oxc_allocator::Allocator;
 use oxc_semantic::Semantic;
 use rustc_hash::FxHashMap as HashMap;
-use std::{cell::RefCell, collections::BTreeSet};
+use std::{
+  cell::{OnceCell, RefCell},
+  collections::BTreeSet,
+};
 
 use indexmap::IndexMap;
 use napi::Either;
-use oxc_ast::ast::Expression;
+use oxc_ast::{AstKind, ast::Expression};
 use oxc_span::{SourceType, Span};
 
 pub struct RootJsx<'a> {
@@ -74,6 +77,7 @@ pub struct TransformOptions<'a> {
   pub semantic: RefCell<Semantic<'a>>,
   pub templates: RefCell<TemplateRegistry>,
   pub helpers: RefCell<BTreeSet<&'a str>>,
+  pub reserved_names: HashMap<&'a str, OnceCell<String>>,
   pub delegates: RefCell<BTreeSet<&'a str>>,
   pub hoists: RefCell<Vec<Expression<'a>>>,
   pub on_error: Box<dyn Fn(String, Span) + 'a>,
@@ -118,6 +122,7 @@ impl<'a> Default for TransformOptions<'a> {
       source_type: RefCell::new(SourceType::jsx()),
       templates: RefCell::new(TemplateRegistry::default()),
       helpers: RefCell::new(BTreeSet::new()),
+      reserved_names: HashMap::default(),
       delegates: RefCell::new(BTreeSet::new()),
       hoists: RefCell::new(vec![]),
       source_map: false,
@@ -148,10 +153,48 @@ impl<'a> Default for TransformOptions<'a> {
 }
 
 impl<'a> TransformOptions<'a> {
-  pub fn helper(&self, name: &'a str) -> &'a str {
-    self.helpers.borrow_mut().insert(&name[1..]);
-    name
+  pub fn reserve_names(&mut self, semantic: &Semantic<'a>) {
+    // A single import serves every JSX root. Avoid shadowing in nested scopes
+    // as well as capturing unresolved references from the original program.
+    for node in semantic.nodes().iter() {
+      let name = match node.kind() {
+        AstKind::BindingIdentifier(id) => id.name.as_str(),
+        AstKind::IdentifierReference(id) => id.name.as_str(),
+        _ => continue,
+      };
+      if name.starts_with('_') || name.starts_with("$event") {
+        self.reserved_names.entry(name).or_default();
+      }
+    }
   }
+
+  // Only allocate on collision. Generated base names never end in `$<number>`,
+  // so different helpers cannot pick the same suffix-qualified alias.
+  pub fn binding_name<'s>(&'s self, name: &'s str) -> &'s str {
+    let Some(alias) = self.reserved_names.get(name) else {
+      return name;
+    };
+    alias.get_or_init(|| {
+      let mut index = 1;
+      loop {
+        let candidate = format!("{name}${index}");
+        if !self.reserved_names.contains_key(candidate.as_str()) {
+          return candidate;
+        }
+        index += 1;
+      }
+    })
+  }
+
+  pub fn helper(&'a self, name: &'a str) -> &'a str {
+    self.helpers.borrow_mut().insert(&name[1..]);
+    self.binding_name(name)
+  }
+
+  pub fn is_fragment(&self, tag: &str) -> bool {
+    tag == "Fragment" || tag == self.binding_name("_Fragment")
+  }
+
   pub fn remove_identifiers(&self, ids: Vec<&'a str>) {
     let identifiers = &mut self.identifiers.borrow_mut();
     for id in ids {

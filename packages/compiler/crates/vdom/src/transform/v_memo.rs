@@ -47,7 +47,7 @@ pub unsafe fn transform_v_memo<'a>(
             [
               memo.into(),
               gen_getter(context.gen_vnode_call(codegen, codegen_map), ast).into(),
-              Expression::new_identifier(SPAN, "_cache", ast).into(),
+              Expression::new_identifier(SPAN, context.options.binding_name("_cache"), ast).into(),
               Expression::new_numeric_literal(
                 SPAN,
                 *context.cache_index.borrow() as f64,

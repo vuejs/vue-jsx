@@ -77,6 +77,7 @@ pub fn gen_model_handler<'a>(
   context: &'a CodegenContext<'a>,
 ) -> Expression<'a> {
   let ast = context.ast;
+  let value = context.options.binding_name("_value");
   Expression::new_arrow_function_expression(
     SPAN,
     false,
@@ -87,7 +88,7 @@ pub fn gen_model_handler<'a>(
       ArenaVec::from_value_in(
         FormalParameter::new_plain(
           SPAN,
-          BindingPattern::new_binding_identifier(SPAN, "_value", ast),
+          BindingPattern::new_binding_identifier(SPAN, value, ast),
           ast,
         ),
         ast,
@@ -99,11 +100,7 @@ pub fn gen_model_handler<'a>(
     (gen_expression(
       exp,
       context,
-      Some(Expression::new_identifier(
-        SPAN,
-        Str::new_const("_value"),
-        ast,
-      )),
+      Some(Expression::new_identifier(SPAN, value, ast)),
       false,
     ))
     .into(),

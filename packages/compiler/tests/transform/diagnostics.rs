@@ -73,6 +73,57 @@ fn no_diagnostics_on_valid_source() {
 }
 
 #[test]
+fn hmr_and_ssr_helpers_do_not_redeclare_user_bindings() {
+  for (source, ssr, vapor) in [
+    (
+      "const _defineHmrComponent = 0; export const App = () => <div />",
+      false,
+      false,
+    ),
+    (
+      "const _defineVaporHmrComponent = 0; export const App = () => <div />",
+      false,
+      true,
+    ),
+    (
+      "const ssrRegisterHelper = 0, _ssrRegisterHelper = 1, _ssrRegisterHelper$1 = 2,
+       _defineVaporSSRComponent = 3; export const App = defineVaporComponent(() => <div />)",
+      true,
+      false,
+    ),
+  ] {
+    let code = transform(
+      source,
+      Some(TransformOptions {
+        hmr: napi::Either::A(!ssr),
+        ssr,
+        vapor,
+        ..Default::default()
+      }),
+    )
+    .code;
+    // Duplicate imports only surface when the generated module is parsed again.
+    let allocator = oxc_allocator::Allocator::default();
+    let parsed = oxc_parser::Parser::new(&allocator, &code, oxc_span::SourceType::mjs()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{code}");
+    let result = oxc_semantic::SemanticBuilder::new()
+      .with_check_syntax_error(true)
+      .build(&parsed.program);
+    assert!(result.diagnostics.is_empty(), "{code}");
+    let scopes = result.semantic.scoping();
+    for name in scopes
+      .symbol_ids()
+      .filter(|&id| scopes.symbol_flags(id).is_import())
+    {
+      assert!(
+        scopes.get_resolved_references(name).next().is_some(),
+        "{code}"
+      );
+    }
+  }
+}
+
+#[test]
 fn validation_errors_are_reported() {
   let errors = RefCell::new(Vec::new());
   transform(

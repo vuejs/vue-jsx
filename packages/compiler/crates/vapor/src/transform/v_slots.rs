@@ -37,7 +37,7 @@ pub unsafe fn transform_v_slots<'a>(
   // `<Fragment>` is not a component with slots: its children are always its default body.
   // A lone expression child like `{Hello}` is therefore a child value (compiled to a
   // template + `setNodes` block), not a slots object, and named slots make no sense.
-  let is_fragment = matches!(directives.tag_name, "Fragment" | "_Fragment");
+  let is_fragment = context.options.is_fragment(directives.tag_name);
   if is_component && !is_fragment {
     let mut first_child_index = None;
     for (i, child) in unsafe { &mut *node_ptr }.children.iter().enumerate() {

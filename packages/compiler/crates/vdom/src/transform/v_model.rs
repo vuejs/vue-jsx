@@ -157,6 +157,7 @@ pub fn transform_v_model<'a>(
     PropertyKey::new_static_identifier(SPAN, "\"onUpdate:modelValue\"", ast)
   };
 
+  let event = context.options.binding_name("$event");
   let mut assignment_exp = Expression::new_arrow_function_expression(
     SPAN,
     false,
@@ -167,7 +168,7 @@ pub fn transform_v_model<'a>(
       ArenaVec::from_value_in(
         FormalParameter::new_plain(
           SPAN,
-          BindingPattern::new_binding_identifier(SPAN, "$event", ast),
+          BindingPattern::new_binding_identifier(SPAN, event, ast),
           ast,
         ),
         ast,
@@ -191,7 +192,7 @@ pub fn transform_v_model<'a>(
         }
         _ => unimplemented!(),
       },
-      Expression::new_identifier(SPAN, "$event", ast),
+      Expression::new_identifier(SPAN, event, ast),
       ast,
     ))
     .into(),

@@ -39,7 +39,7 @@ impl<'a, 'opt> WalkIdentifiers<'a, 'opt> {
   }
 
   pub fn on_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
-    if id.span.eq(&SPAN) && !id.name.eq("_cache") {
+    if id.span.eq(&SPAN) && id.name != self.options.binding_name("_cache") {
       return;
     }
     let semantic = &self.options.semantic.borrow();

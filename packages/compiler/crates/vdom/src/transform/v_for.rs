@@ -346,7 +346,7 @@ pub unsafe fn transform_v_for<'a>(
       );
       render_exp
         .arguments
-        .push(Expression::new_identifier(SPAN, "_cache", ast).into());
+        .push(Expression::new_identifier(SPAN, context.options.binding_name("_cache"), ast).into());
       render_exp.arguments.push(
         Expression::new_numeric_literal(SPAN, *context.cache_index.borrow() as f64, None, ast)
           .into(),

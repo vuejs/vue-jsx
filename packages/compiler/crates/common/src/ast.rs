@@ -13,7 +13,7 @@ pub struct RootNode;
 impl<'a> RootNode {
   pub fn from(
     ast: &'a AstBuilder,
-    options: &TransformOptions<'a>,
+    options: &'a TransformOptions<'a>,
     expression: Expression<'a>,
     ignore_fragment: bool,
     key: Option<i32>,

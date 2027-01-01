@@ -78,6 +78,83 @@ export const state = {
 }
 `
 
+test.each([false, true])(
+  'keeps user bindings distinct from JSX helpers (optimize: %s)',
+  (optimize) => {
+    const { code, errors } = transform(
+      `const _createVNode = 'user'
+     const _createVNode$1 = 'suffix'
+     const state = { _createVNode, _createVNode$1 }
+     export default function render(_openBlock, _createElementBlock, _normalizeVNode) {
+       return <div id={_createVNode} title={_createElementBlock}>{_normalizeVNode}</div>
+     }`,
+      { filename: 'index.jsx', optimize },
+    )
+    expect(errors).toEqual([])
+    const mod = evaluate(code)
+    const node = mod.default(null, 'title', 'body')
+    expect(node.type).toBe('div')
+    expect(node.props).toMatchObject({ id: 'user', title: 'title' })
+    expect(node.children[0].children).toBe('body')
+    expect(mod.state).toEqual({ _createVNode: 'user', _createVNode$1: 'suffix' })
+  },
+)
+
+test.each([false, true])('writes v-model to the original binding (optimize: %s)', (optimize) => {
+  const { code, errors } = transform(
+    `const Field = () => null
+     let $event = 'initial'
+     const $event$1 = { initial: 0 }
+     const _cache = { value: 1 }
+     const state = { read: () => $event, values: $event$1, cache: _cache }
+     export default () => <Field v-model={$event} v-model:count={$event$1[$event]} v-model:other={_cache.value} />`,
+    { filename: 'index.jsx', optimize },
+  )
+  expect(errors).toEqual([])
+  const mod = evaluate(code)
+  const { props } = mod.default()
+  props['onUpdate:count'](42)
+  props['onUpdate:modelValue']('updated')
+  expect(mod.state.values).toEqual({ initial: 42 })
+  expect(mod.state.read()).toBe('updated')
+  props['onUpdate:other'](2)
+  expect(mod.state.cache.value).toBe(2)
+})
+
+test('does not capture a free helper name across JSX roots', () => {
+  const { code, errors } = transform(
+    `const state = { before: typeof _createVNode }
+     const first = <span />
+     export default () => <div>{first}</div>`,
+    { filename: 'index.jsx', optimize: false },
+  )
+  expect(errors).toEqual([])
+  const mod = evaluate(code)
+  expect(mod.state.before).toBe('undefined')
+  expect(mod.default().children[0].type).toBe('span')
+})
+
+test('keeps Vapor template and model helpers distinct from user bindings', async () => {
+  const { container, mod, app } = await mount(
+    `${PREFIX}const _template = 'field'
+     const _value = state.name
+     export default function App() {
+       const _applyTextModel = _template
+       return <input id={_applyTextModel} v-model={_value.value} />
+     }`,
+  )
+  try {
+    const input = container.querySelector<HTMLInputElement>('#field')!
+    expect(input.value).toBe('Ann')
+    input.value = 'Bob'
+    input.dispatchEvent(new Event('input'))
+    await Vue.nextTick()
+    expect(mod.state.name.value).toBe('Bob')
+  } finally {
+    app.unmount()
+  }
+})
+
 test('updates text, attributes and event handlers', async () => {
   const { container, app } = await mount(
     `${PREFIX}export default function App() {

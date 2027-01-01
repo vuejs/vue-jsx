@@ -29,7 +29,7 @@ impl<'a> TransformContext<'a> {
         ArenaVec::from_value_in(
           VariableDeclarator::new(
             SPAN,
-            BindingPattern::new_binding_identifier(SPAN, "_cache", ast),
+            BindingPattern::new_binding_identifier(SPAN, self.options.binding_name("_cache"), ast),
             None,
             Some(Expression::new_call_expression(
               SPAN,
@@ -354,7 +354,7 @@ impl<'a> TransformContext<'a> {
     let call_helper = if is_block && self.options.optimize {
       get_vnode_block_helper(
         self.options.ssr,
-        if v_for.is_some() || ["Fragment", "_Fragment"].contains(&tag) {
+        if v_for.is_some() || self.options.is_fragment(tag) {
           false
         } else {
           is_component

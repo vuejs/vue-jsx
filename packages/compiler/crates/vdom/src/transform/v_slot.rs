@@ -103,7 +103,7 @@ pub fn build_slots<'a>(
   let ast = context.ast;
   let _node = node as *mut JSXElement;
   let tag_name = directives.tag_name;
-  let is_fragment = tag_name == "Fragment" || tag_name == "_Fragment";
+  let is_fragment = context.options.is_fragment(tag_name);
   let is_for_component = tag_name == "For";
   // Without `optimize`, skip the compiled slot context wrapper (`withCtx`) to
   // match babel-jsx output. There are no blocks or patch flags to keep track of.
