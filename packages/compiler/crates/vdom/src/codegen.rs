@@ -192,11 +192,14 @@ impl<'a> TransformContext<'a> {
     {
       let codegen_map = &mut self.codegen_map.borrow_mut();
       if let Some(codegen) = codegen_map.remove(&child.span()) {
-        let exp = match codegen {
+        let mut exp = match codegen {
           NodeTypes::VNodeCall(vnode_call) => self.gen_vnode_call(vnode_call, codegen_map),
           NodeTypes::TextCallNode(exp) => exp,
           NodeTypes::CacheExpression(exp) => exp,
         };
+        if self.isolate_root && self.options.optimize {
+          exp = self.wrap_isolated_root(exp);
+        }
         if statements.is_empty() && self.root_assign_name.is_none() {
           return exp;
         }
@@ -251,6 +254,89 @@ impl<'a> TransformContext<'a> {
         ArenaVec::new_in(ast)
       },
       false,
+      ast,
+    )
+  }
+
+  /// Isolate a root JSX vnode that is created in a non-render expression so
+  /// it neither leaks into an enclosing render block nor relies on block-tree
+  /// patch optimizations (its static content may differ from another JSX root
+  /// with the same vnode type).
+  ///
+  /// Emits `((v) => (_setBlockTracking(1), v))((_setBlockTracking(-1), exp))`
+  /// so block tracking is disabled while `exp` is evaluated, restored before
+  /// returning the created vnode, and `exp` is only evaluated once.
+  fn wrap_isolated_root(&self, exp: Expression<'a>) -> Expression<'a> {
+    let ast = self.ast;
+    let set_block_tracking = |value: f64| {
+      Expression::new_call_expression(
+        SPAN,
+        Expression::new_identifier(
+          SPAN,
+          Str::from_str_in(self.options.helper("_setBlockTracking"), ast),
+          ast,
+        ),
+        None,
+        ArenaVec::from_value_in(
+          Expression::new_numeric_literal(SPAN, value, None, ast).into(),
+          ast,
+        ),
+        false,
+        ast,
+      )
+    };
+    let arg = Expression::new_parenthesized_expression(
+      SPAN,
+      Expression::new_sequence_expression(
+        SPAN,
+        ArenaVec::from_array_in([set_block_tracking(-1_f64), exp], ast),
+        ast,
+      ),
+      ast,
+    );
+    let body = Expression::new_sequence_expression(
+      SPAN,
+      ArenaVec::from_array_in(
+        [
+          set_block_tracking(1_f64),
+          Expression::new_identifier(SPAN, Str::new_const("v"), ast),
+        ],
+        ast,
+      ),
+      ast,
+    );
+    let arrow = Expression::new_arrow_function_expression(
+      SPAN,
+      false,
+      None,
+      FormalParameters::boxed(
+        SPAN,
+        FormalParameterKind::ArrowFormalParameters,
+        ArenaVec::from_value_in(
+          FormalParameter::new_plain(
+            SPAN,
+            BindingPattern::new_binding_identifier(SPAN, "v", ast),
+            ast,
+          ),
+          ast,
+        ),
+        None,
+        ast,
+      ),
+      None,
+      ArrowFunctionBody::from(body),
+      ast,
+    );
+    Expression::new_parenthesized_expression(
+      SPAN,
+      Expression::new_call_expression(
+        SPAN,
+        arrow,
+        None,
+        ArenaVec::from_value_in(arg.into(), ast),
+        false,
+        ast,
+      ),
       ast,
     )
   }
