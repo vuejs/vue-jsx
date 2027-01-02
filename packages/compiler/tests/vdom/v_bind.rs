@@ -125,7 +125,7 @@ fn jsx_in_expression_container() {
   import { Fragment as _Fragment, createBlock as _createBlock, createElementBlock as _createElementBlock, openBlock as _openBlock, setBlockTracking as _setBlockTracking } from "vue";
   _openBlock(), _createElementBlock(_Fragment, null, [(_openBlock(), _createBlock(Comp, {
   	foo: ((v) => (_setBlockTracking(1), v))((_setBlockTracking(-1), _openBlock(), _createElementBlock("div"))),
-  	bar: () => (_openBlock(), _createElementBlock("div"))
+  	bar: () => ((v) => (_setBlockTracking(1), v))((_setBlockTracking(-1), _openBlock(), _createElementBlock("div")))
   }, null, 8, ["foo"]))], 64);
   "#);
 }

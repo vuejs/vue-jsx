@@ -411,13 +411,13 @@ fn should_not_optimize_in_nested_scopes() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createElementBlock as _createElementBlock, openBlock as _openBlock } from "vue";
+  import { createElementBlock as _createElementBlock, openBlock as _openBlock, setBlockTracking as _setBlockTracking } from "vue";
   const _hoisted_1 = ["onClick"];
   const renderRow = ({ rowInfo }) => {
   	const cells = iteratedCols.map((col) => {
-  		return _openBlock(), _createElementBlock("div", { onClick: () => {
+  		return ((v) => (_setBlockTracking(1), v))((_setBlockTracking(-1), _openBlock(), _createElementBlock("div", { onClick: () => {
   			handleUpdateExpanded(rowInfo.tmNode);
-  		} }, null, 8, _hoisted_1);
+  		} }, null, 8, _hoisted_1)));
   	});
   };
   "#);
