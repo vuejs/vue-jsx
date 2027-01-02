@@ -738,3 +738,35 @@ fn reassign_variable_as_component_should_work() {
   }
   "#)
 }
+
+#[test]
+fn jsx_root_in_call_argument_should_be_isolated() {
+  let code = transform(
+    r#"const icons = computed(() => reusableNode(<Icon />));"#,
+    None,
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { createBlock as _createBlock, openBlock as _openBlock, setBlockTracking as _setBlockTracking } from "vue";
+  const icons = computed(() => reusableNode(((v) => (_setBlockTracking(1), v))((_setBlockTracking(-1), _openBlock(), _createBlock(Icon)))));
+  "#);
+}
+
+#[test]
+fn jsx_render_root_should_not_be_isolated() {
+  let code = transform(
+    r#"const Comp = () => <span class="icon">Second</span>;
+defineComponent({ setup() { return () => <span class="icon">Second</span>; } });"#,
+    None,
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { createElementBlock as _createElementBlock, openBlock as _openBlock } from "vue";
+  const _hoisted_1 = { class: "icon" };
+  const _hoisted_2 = { class: "icon" };
+  const Comp = () => (_openBlock(), _createElementBlock("span", _hoisted_1, "Second"));
+  defineComponent({ setup() {
+  	return () => (_openBlock(), _createElementBlock("span", _hoisted_2, "Second"));
+  } });
+  "#);
+}

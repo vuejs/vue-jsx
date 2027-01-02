@@ -8,14 +8,15 @@ use indexmap::IndexSet;
 use oxc_allocator::{Allocator, ArenaVec, CloneIn, GetAllocator, TakeIn};
 use oxc_ast::ast::{
   ArrayExpressionElement, AssignmentOperator, AssignmentTarget, ComputedMemberExpression,
-  Expression, IdentifierName, IdentifierReference, JSXAttributeValue, JSXChild, JSXClosingElement,
-  JSXClosingFragment, JSXElementName, JSXOpeningElement, JSXOpeningFragment, LogicalOperator,
-  ObjectPropertyKind, PropertyKey, SpreadElement, StaticMemberExpression, Str,
+  Expression, IdentifierName, IdentifierReference, JSXAttribute, JSXAttributeName,
+  JSXAttributeValue, JSXChild, JSXClosingElement, JSXClosingFragment, JSXElementName,
+  JSXOpeningElement, JSXOpeningFragment, LogicalOperator, ObjectPropertyKind, PropertyKey,
+  SpreadElement, StaticMemberExpression, Str,
 };
 
 use oxc_ast::AstKind;
 use oxc_ast::builder::AstBuilder;
-use oxc_semantic::{NodeId, Semantic};
+use oxc_semantic::{AstNodes, NodeId, Semantic};
 use oxc_span::{GetSpan, SPAN, Span};
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::{cell::RefCell, rc::Rc};
@@ -72,6 +73,9 @@ pub struct TransformContext<'a> {
   pub source_text: &'a str,
   pub root_node: RefCell<JSXChild<'a>>,
   pub root_assign_name: Option<&'a str>,
+  /// Whether the root JSX is created in a non-render position (e.g. as a call
+  /// argument or prop value) and must not participate in the enclosing block.
+  pub isolate_root: bool,
 
   pub ast: &'a AstBuilder<'a>,
   pub constant_cache: RefCell<HashMap<Span, ConstantTypes>>,
@@ -122,6 +126,7 @@ impl<'a> TransformContext<'a> {
         TransformContext::get_key(options, root_node_id),
       )),
       root_assign_name,
+      isolate_root: should_isolate_root(options, root_node_id),
       source_text: *options.source_text.borrow(),
       ast,
       constant_cache: RefCell::new(HashMap::default()),
@@ -645,5 +650,118 @@ fn is_setup_of_define_call<'a>(
       .is_some_and(|name| ["defineComponent", "defineCustomElement"].contains(&name))
   } else {
     false
+  }
+}
+
+fn is_slot_attribute(attr: &JSXAttribute) -> bool {
+  match &attr.name {
+    JSXAttributeName::Identifier(name) => name.name.as_str().starts_with("v-slot"),
+    JSXAttributeName::NamespacedName(name) => name.namespace.name.as_str().starts_with("v-slot"),
+  }
+}
+
+/// Whether an object literal is used as a slot definition object, either as
+/// JSX children (`{{ default: () => ... }}`) or via `v-slots`.
+fn object_in_slot_position<'a>(nodes: &AstNodes<'a>, object_node_id: NodeId) -> bool {
+  let mut current = object_node_id;
+  loop {
+    let parent = nodes.parent_node(current);
+    if parent.id() == current {
+      return false;
+    }
+    match parent.kind() {
+      AstKind::ParenthesizedExpression(_)
+      | AstKind::TSAsExpression(_)
+      | AstKind::TSSatisfiesExpression(_)
+      | AstKind::TSNonNullExpression(_)
+      | AstKind::TSTypeAssertion(_)
+      | AstKind::TSInstantiationExpression(_)
+      | AstKind::ConditionalExpression(_)
+      | AstKind::LogicalExpression(_)
+      | AstKind::SequenceExpression(_) => current = parent.id(),
+      AstKind::JSXExpressionContainer(_) => {
+        let grandparent = nodes.parent_node(parent.id());
+        return match grandparent.kind() {
+          AstKind::JSXElement(_) | AstKind::JSXFragment(_) => true,
+          AstKind::JSXAttribute(attr) => is_slot_attribute(attr),
+          _ => false,
+        };
+      }
+      AstKind::JSXAttribute(attr) => return is_slot_attribute(attr),
+      _ => return false,
+    }
+  }
+}
+
+/// A JSX root that is only produced as a value in a non-render expression
+/// (call argument, prop value, assignment, object literal, ...) is evaluated
+/// eagerly while a parent render block may be open. Its block must not be
+/// collected into that enclosing block and its static content cannot rely on
+/// block-tree patch optimizations, so codegen isolates it with
+/// `setBlockTracking(-1)`.
+fn should_isolate_root(options: &TransformOptions, root_node_id: NodeId) -> bool {
+  if !options.optimize || options.ssr {
+    return false;
+  }
+  let semantic = options.semantic.borrow();
+  let nodes = semantic.nodes();
+  let mut current = root_node_id;
+  loop {
+    let parent = nodes.parent_node(current);
+    if parent.id() == current {
+      return false;
+    }
+    match parent.kind() {
+      AstKind::ParenthesizedExpression(_)
+      | AstKind::TSAsExpression(_)
+      | AstKind::TSSatisfiesExpression(_)
+      | AstKind::TSNonNullExpression(_)
+      | AstKind::TSTypeAssertion(_)
+      | AstKind::TSInstantiationExpression(_)
+      | AstKind::AwaitExpression(_)
+      | AstKind::ChainExpression(_)
+      | AstKind::ConditionalExpression(_)
+      | AstKind::LogicalExpression(_)
+      | AstKind::SequenceExpression(_)
+      | AstKind::ArrayExpression(_)
+      | AstKind::ObjectExpression(_)
+      | AstKind::AssignmentExpression(_) => {
+        current = parent.id();
+      }
+      AstKind::ArrowFunctionExpression(_)
+      | AstKind::Function(_)
+      | AstKind::ReturnStatement(_)
+      | AstKind::VariableDeclarator(_)
+      | AstKind::ExpressionStatement(_) => return false,
+      AstKind::JSXExpressionContainer(_) => {
+        let grandparent = nodes.parent_node(parent.id());
+        return match grandparent.kind() {
+          AstKind::JSXElement(_) | AstKind::JSXFragment(_) => false,
+          AstKind::JSXAttribute(attr) => !is_slot_attribute(attr),
+          _ => false,
+        };
+      }
+      AstKind::JSXElement(_)
+      | AstKind::JSXFragment(_)
+      | AstKind::JSXAttribute(_)
+      | AstKind::JSXSpreadAttribute(_)
+      | AstKind::JSXSpreadChild(_) => return false,
+      AstKind::CallExpression(_) | AstKind::NewExpression(_) => return true,
+      AstKind::ObjectProperty(prop) => {
+        if let PropertyKey::StaticIdentifier(key) = &prop.key
+          && matches!(key.name.as_str(), "render" | "setup")
+        {
+          return false;
+        }
+        let object_node = nodes.parent_node(parent.id());
+        if object_in_slot_position(nodes, object_node.id()) {
+          return false;
+        }
+        return true;
+      }
+      AstKind::ObjectMethodProperty(_) | AstKind::MethodDefinition(_) => return false,
+      AstKind::ExportDefaultDeclaration(_) | AstKind::ExportNamedDeclaration(_) => return false,
+      _ => return false,
+    }
   }
 }

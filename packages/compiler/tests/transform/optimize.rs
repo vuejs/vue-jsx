@@ -277,14 +277,14 @@ fn should_not_cache_in_for_statement() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createElementBlock as _createElementBlock, openBlock as _openBlock } from "vue";
+  import { createElementBlock as _createElementBlock, openBlock as _openBlock, setBlockTracking as _setBlockTracking } from "vue";
   const _hoisted_1 = ["onClick", "onBlur"];
   for (let i = 0; i < 3; i++) {
   	const foo = 1;
-  	stmts.push((_openBlock(), _createElementBlock("div", {
+  	stmts.push(((v) => (_setBlockTracking(1), v))((_setBlockTracking(-1), _openBlock(), _createElementBlock("div", {
   		onClick: () => i,
   		onBlur: () => foo
-  	}, null, 40, _hoisted_1)));
+  	}, null, 40, _hoisted_1))));
   }
   "#);
 }
@@ -307,7 +307,7 @@ fn should_not_cache_in_for_in_statement() {
   .code;
   assert_snapshot!(code, @r#"
   import { normalizeSlots as _normalizeSlots } from "/vue-jsx/vdom";
-  import { createBlock as _createBlock, createElementBlock as _createElementBlock, openBlock as _openBlock } from "vue";
+  import { createBlock as _createBlock, createElementBlock as _createElementBlock, openBlock as _openBlock, setBlockTracking as _setBlockTracking } from "vue";
   const _hoisted_1 = ["onClick", "onBlur"];
   for (let i in [
   	1,
@@ -315,10 +315,10 @@ fn should_not_cache_in_for_in_statement() {
   	3
   ]) {
   	const foo = 1;
-  	stmts.push((_openBlock(), _createElementBlock("div", {
+  	stmts.push(((v) => (_setBlockTracking(1), v))((_setBlockTracking(-1), _openBlock(), _createElementBlock("div", {
   		onClick: () => i,
   		onBlur: () => foo
-  	}, null, 40, _hoisted_1)));
+  	}, null, 40, _hoisted_1))));
   }
   _openBlock(), _createBlock(Comp, null, _normalizeSlots(foo), 1024);
   "#);
@@ -338,7 +338,7 @@ fn should_not_cache_in_for_of_statement() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createElementBlock as _createElementBlock, openBlock as _openBlock } from "vue";
+  import { createElementBlock as _createElementBlock, openBlock as _openBlock, setBlockTracking as _setBlockTracking } from "vue";
   const _hoisted_1 = ["onClick", "onBlur"];
   for (let i of [
   	1,
@@ -346,10 +346,10 @@ fn should_not_cache_in_for_of_statement() {
   	3
   ]) {
   	const foo = 1;
-  	stmts.push((_openBlock(), _createElementBlock("div", {
+  	stmts.push(((v) => (_setBlockTracking(1), v))((_setBlockTracking(-1), _openBlock(), _createElementBlock("div", {
   		onClick: () => i,
   		onBlur: () => foo
-  	}, null, 40, _hoisted_1)));
+  	}, null, 40, _hoisted_1))));
   }
   "#);
 }

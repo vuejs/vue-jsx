@@ -122,9 +122,9 @@ fn prevent_cache_expression_with_this() {
 fn jsx_in_expression_container() {
   let code = transform(r#"<><Comp foo={<div />} bar={() => <div />} /></>"#, None).code;
   assert_snapshot!(code, @r#"
-  import { Fragment as _Fragment, createBlock as _createBlock, createElementBlock as _createElementBlock, openBlock as _openBlock } from "vue";
+  import { Fragment as _Fragment, createBlock as _createBlock, createElementBlock as _createElementBlock, openBlock as _openBlock, setBlockTracking as _setBlockTracking } from "vue";
   _openBlock(), _createElementBlock(_Fragment, null, [(_openBlock(), _createBlock(Comp, {
-  	foo: (_openBlock(), _createElementBlock("div")),
+  	foo: ((v) => (_setBlockTracking(1), v))((_setBlockTracking(-1), _openBlock(), _createElementBlock("div"))),
   	bar: () => (_openBlock(), _createElementBlock("div"))
   }, null, 8, ["foo"]))], 64);
   "#);
