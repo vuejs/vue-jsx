@@ -660,6 +660,21 @@ fn is_slot_attribute(attr: &JSXAttribute) -> bool {
   }
 }
 
+fn enclosing_function<'a>(nodes: &AstNodes<'a>, node_id: NodeId) -> Option<NodeId> {
+  let mut current = node_id;
+  loop {
+    let parent = nodes.parent_node(current);
+    if parent.id() == current {
+      return None;
+    }
+    match parent.kind() {
+      AstKind::Function(_) | AstKind::ArrowFunctionExpression(_) => return Some(parent.id()),
+      AstKind::Program(_) => return None,
+      _ => current = parent.id(),
+    }
+  }
+}
+
 /// Whether an object literal is used as a slot definition object, either as
 /// JSX children (`{{ default: () => ... }}`) or via `v-slots`.
 fn object_in_slot_position<'a>(nodes: &AstNodes<'a>, object_node_id: NodeId) -> bool {
@@ -690,6 +705,82 @@ fn object_in_slot_position<'a>(nodes: &AstNodes<'a>, object_node_id: NodeId) -> 
       AstKind::JSXAttribute(attr) => return is_slot_attribute(attr),
       _ => return false,
     }
+  }
+}
+
+fn node_contains<'a>(nodes: &AstNodes<'a>, ancestor: NodeId, mut node: NodeId) -> bool {
+  loop {
+    if node == ancestor {
+      return true;
+    }
+    let parent = nodes.parent_node(node);
+    if parent.id() == node {
+      return false;
+    }
+    node = parent.id();
+  }
+}
+
+/// Whether a function expression/declaration is in a position where it is used
+/// as a stable render root (component render function, setup return value,
+/// component definition, ...). Such roots keep block optimization.
+fn function_is_render_root<'a>(nodes: &AstNodes<'a>, fn_id: NodeId, root_node_id: NodeId) -> bool {
+  let mut parent = nodes.parent_node(fn_id);
+  while matches!(
+    parent.kind(),
+    AstKind::ParenthesizedExpression(_)
+      | AstKind::TSAsExpression(_)
+      | AstKind::TSSatisfiesExpression(_)
+      | AstKind::TSNonNullExpression(_)
+      | AstKind::TSTypeAssertion(_)
+      | AstKind::TSInstantiationExpression(_)
+  ) {
+    parent = nodes.parent_node(parent.id());
+  }
+  match parent.kind() {
+    AstKind::Program(_)
+    | AstKind::VariableDeclarator(_)
+    | AstKind::ExportDefaultDeclaration(_)
+    | AstKind::ExportNamedDeclaration(_)
+    | AstKind::ReturnStatement(_)
+    | AstKind::ObjectMethodProperty(_)
+    | AstKind::MethodDefinition(_) => true,
+    AstKind::JSXExpressionContainer(_) => {
+      let grandparent = nodes.parent_node(parent.id());
+      matches!(
+        grandparent.kind(),
+        AstKind::JSXElement(_) | AstKind::JSXFragment(_)
+      )
+    }
+    AstKind::ObjectProperty(prop) => {
+      if let PropertyKey::StaticIdentifier(key) = &prop.key
+        && matches!(key.name.as_str(), "render" | "setup")
+      {
+        return true;
+      }
+      let object_node = nodes.parent_node(parent.id());
+      object_in_slot_position(nodes, object_node.id())
+    }
+    AstKind::ExpressionStatement(_) | AstKind::AssignmentExpression(_) => {
+      enclosing_function(nodes, parent.id()).is_none()
+    }
+    AstKind::CallExpression(call) => {
+      if node_contains(nodes, call.callee.node_id(), root_node_id) {
+        return true;
+      }
+      call.callee_name().is_some_and(|name| {
+        matches!(
+          name.as_ref(),
+          "defineComponent"
+            | "defineCustomElement"
+            | "defineVaporComponent"
+            | "defineVaporCustomElement"
+            | "defineVaporSSRComponent"
+            | "_defineVaporSSRComponent"
+        )
+      })
+    }
+    _ => false,
   }
 }
 
@@ -728,11 +819,15 @@ fn should_isolate_root(options: &TransformOptions, root_node_id: NodeId) -> bool
       | AstKind::AssignmentExpression(_) => {
         current = parent.id();
       }
-      AstKind::ArrowFunctionExpression(_)
-      | AstKind::Function(_)
-      | AstKind::ReturnStatement(_)
-      | AstKind::VariableDeclarator(_)
-      | AstKind::ExpressionStatement(_) => return false,
+      AstKind::ArrowFunctionExpression(_) | AstKind::Function(_) => {
+        return !function_is_render_root(nodes, parent.id(), root_node_id);
+      }
+      AstKind::ReturnStatement(_) => {
+        let Some(fn_id) = enclosing_function(nodes, parent.id()) else {
+          return false;
+        };
+        return !function_is_render_root(nodes, fn_id, root_node_id);
+      }
       AstKind::JSXExpressionContainer(_) => {
         let grandparent = nodes.parent_node(parent.id());
         return match grandparent.kind() {
@@ -746,7 +841,26 @@ fn should_isolate_root(options: &TransformOptions, root_node_id: NodeId) -> bool
       | AstKind::JSXAttribute(_)
       | AstKind::JSXSpreadAttribute(_)
       | AstKind::JSXSpreadChild(_) => return false,
-      AstKind::CallExpression(_) | AstKind::NewExpression(_) => return true,
+      AstKind::CallExpression(call) => {
+        if node_contains(nodes, call.callee.node_id(), root_node_id) {
+          return false;
+        }
+        if call.callee_name().is_some_and(|name| {
+          matches!(
+            name.as_ref(),
+            "defineComponent"
+              | "defineCustomElement"
+              | "defineVaporComponent"
+              | "defineVaporCustomElement"
+              | "defineVaporSSRComponent"
+              | "_defineVaporSSRComponent"
+          )
+        }) {
+          return false;
+        }
+        return true;
+      }
+      AstKind::NewExpression(_) => return true,
       AstKind::ObjectProperty(prop) => {
         if let PropertyKey::StaticIdentifier(key) = &prop.key
           && matches!(key.name.as_str(), "render" | "setup")
@@ -760,7 +874,14 @@ fn should_isolate_root(options: &TransformOptions, root_node_id: NodeId) -> bool
         return true;
       }
       AstKind::ObjectMethodProperty(_) | AstKind::MethodDefinition(_) => return false,
+      AstKind::VariableDeclarator(_) => return false,
       AstKind::ExportDefaultDeclaration(_) | AstKind::ExportNamedDeclaration(_) => return false,
+      AstKind::ExpressionStatement(_) => {
+        let Some(fn_id) = enclosing_function(nodes, parent.id()) else {
+          return false;
+        };
+        return !function_is_render_root(nodes, fn_id, root_node_id);
+      }
       _ => return false,
     }
   }

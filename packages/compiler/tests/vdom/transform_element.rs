@@ -770,3 +770,17 @@ defineComponent({ setup() { return () => <span class="icon">Second</span>; } });
   } });
   "#);
 }
+
+#[test]
+fn jsx_returned_from_prop_callback_should_be_isolated() {
+  let code = transform(
+    r#"<Menu expandIcon={() => <span class="icon">Second</span>} />"#,
+    None,
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { createBlock as _createBlock, createElementBlock as _createElementBlock, openBlock as _openBlock, setBlockTracking as _setBlockTracking } from "vue";
+  const _hoisted_1 = { class: "icon" };
+  _openBlock(), _createBlock(Menu, { expandIcon: () => ((v) => (_setBlockTracking(1), v))((_setBlockTracking(-1), _openBlock(), _createElementBlock("span", _hoisted_1, "Second"))) });
+  "#);
+}
