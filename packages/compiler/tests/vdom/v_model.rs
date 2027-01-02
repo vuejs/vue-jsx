@@ -146,7 +146,7 @@ fn component_with_argument() {
   		"foo-value": model,
   		"onUpdate:foo-value": _cache[0] || (_cache[0] = ($event) => model = $event),
   		"foo-valueModifiers": { foo: true }
-  	}, null, 8, ["foo-value"]);
+  	}, null, 8, ["foo-value", "foo-valueModifiers"]);
   })();
   "#)
 }
@@ -220,7 +220,7 @@ fn should_generate_model_modifiers_for_component_v_model() {
   			trim: true,
   			"bar-baz": true
   		}
-  	}, null, 8, ["modelValue"]);
+  	}, null, 8, ["modelValue", "modelModifiers"]);
   })();
   "#)
 }
@@ -244,7 +244,12 @@ fn should_generate_model_modifiers_for_component_v_model_with_arguments() {
   		"bar": bar,
   		"onUpdate:bar": _cache[1] || (_cache[1] = ($event) => bar = $event),
   		barModifiers: { number: true }
-  	}, null, 8, ["foo", "bar"]);
+  	}, null, 8, [
+  		"foo",
+  		"fooModifiers",
+  		"bar",
+  		"barModifiers"
+  	]);
   })();
   "#)
 }
@@ -261,7 +266,7 @@ fn should_generate_model_modifiers_dollar_for_component_v_model_model_with_argum
   		"model": foo,
   		"onUpdate:model": _cache[0] || (_cache[0] = ($event) => foo = $event),
   		modelModifiers$: { trim: true }
-  	}, null, 8, ["model"]);
+  	}, null, 8, ["model", "modelModifiers$"]);
   })();
   "#)
 }
@@ -498,7 +503,7 @@ fn array_args_with_modifiers() {
   			modify1: true,
   			modify2: true
   		}
-  	}, null, 8, ["modelValue"]);
+  	}, null, 8, ["modelValue", "modelModifiers"]);
   })();
   "#);
 }
@@ -522,7 +527,7 @@ fn array_args_with_arg() {
   			modify1: true,
   			modify2: true
   		}
-  	}, null, 8, ["foo"]);
+  	}, null, 8, ["foo", "fooModifiers"]);
   })();
   "#);
 }

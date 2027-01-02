@@ -172,3 +172,39 @@ fn static_props_decode_entities() {
   _openBlock(), _createElementBlock("div", _hoisted_1);
   "#);
 }
+
+#[test]
+fn component_fresh_object_and_array_props_should_be_dynamic() {
+  let code = transform(
+    r#"<Upload defaultFileList={[{ uid: "-1", name: "foo.png" }]} onPreview={fn} />"#,
+    None,
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { createBlock as _createBlock, openBlock as _openBlock } from "vue";
+  _openBlock(), _createBlock(Upload, {
+  	defaultFileList: [{
+  		uid: "-1",
+  		name: "foo.png"
+  	}],
+  	onPreview: fn
+  }, null, 8, ["defaultFileList", "onPreview"]);
+  "#);
+}
+
+#[test]
+fn component_props_patch_flag_tracks_fresh_literals() {
+  let code = transform(
+    r#"<Comp label="static" options={{ a: 1 }} onPreview={fn} />"#,
+    None,
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { createBlock as _createBlock, openBlock as _openBlock } from "vue";
+  _openBlock(), _createBlock(Comp, {
+  	label: "static",
+  	options: { a: 1 },
+  	onPreview: fn
+  }, null, 8, ["options", "onPreview"]);
+  "#);
+}

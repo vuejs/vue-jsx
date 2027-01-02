@@ -150,7 +150,11 @@ fn v_slot_with_v_slots() {
   	label: "selection slot"
   }, v.props), { selection: ({ item }) => {
   	return item + bar;
-  } }, 1040, ["variant", "density"]));
+  } }, 1040, [
+  	"variant",
+  	"density",
+  	"modelValue"
+  ]));
   "#)
 }
 
