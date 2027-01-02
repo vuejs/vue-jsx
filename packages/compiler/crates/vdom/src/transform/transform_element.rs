@@ -280,6 +280,34 @@ pub struct PropsResult<'a> {
   pub is_block_required: bool,
 }
 
+/// Whether an expression evaluates to a fresh object/array instance on every
+/// evaluation. Such values cannot be skipped in dynamic prop tracking for
+/// components, whose props are not hoisted by `cache_static`.
+fn is_fresh_object_expression(expr: &Expression) -> bool {
+  match expr {
+    Expression::ObjectExpression(_)
+    | Expression::ArrayExpression(_)
+    | Expression::RegExpLiteral(_)
+    | Expression::ClassExpression(_) => true,
+    Expression::ParenthesizedExpression(expr) => is_fresh_object_expression(&expr.expression),
+    Expression::ConditionalExpression(expr) => {
+      is_fresh_object_expression(&expr.consequent) || is_fresh_object_expression(&expr.alternate)
+    }
+    Expression::LogicalExpression(expr) => {
+      is_fresh_object_expression(&expr.left) || is_fresh_object_expression(&expr.right)
+    }
+    Expression::SequenceExpression(expr) => expr
+      .expressions
+      .last()
+      .is_some_and(|expr| is_fresh_object_expression(expr)),
+    Expression::TSAsExpression(expr) => is_fresh_object_expression(&expr.expression),
+    Expression::TSSatisfiesExpression(expr) => is_fresh_object_expression(&expr.expression),
+    Expression::TSNonNullExpression(expr) => is_fresh_object_expression(&expr.expression),
+    Expression::TSTypeAssertion(expr) => is_fresh_object_expression(&expr.expression),
+    _ => false,
+  }
+}
+
 pub fn build_props<'a>(
   directives: &Directives<'a>,
   node: &'a mut JSXElement<'a>,
@@ -381,12 +409,13 @@ pub fn build_props<'a>(
 
       if (!has_jsx || value.is_function())
         && (matches!(value, Expression::LogicalExpression(value) if value.span() == SPAN)
-          || (get_constant_type(
+          || ((get_constant_type(
             Either::B(value),
             context,
             &mut context.codegen_map.borrow_mut(),
           ) as i32)
-            > 0)
+            > 0
+            && (!is_component || !is_fresh_object_expression(value))))
       {
         // skip if the prop is a cached handler or has constant values
         return;
